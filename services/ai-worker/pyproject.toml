@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stagebuddy-ai-worker"
+version = "0.1.0"
+description = "StageBuddy Modal AI worker: Agent 1 trend scanner / playbook synthesiser and Agent 2 auto-editor."
+readme = { text = "See docs/SPEC.md section 5.2 for the HTTP contract.", content-type = "text/plain" }
+requires-python = ">=3.10"
+# Agent 1 runs on the standard library only, so the offline test suite needs no installs.
+dependencies = []
+
+[project.optional-dependencies]
+api = ["fastapi>=0.115", "uvicorn>=0.30"]
+modal = ["modal>=0.64"]
+test = ["PyYAML>=6.0"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["agent1*", "agent2*"]
