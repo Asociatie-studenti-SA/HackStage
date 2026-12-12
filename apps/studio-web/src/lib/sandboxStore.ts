@@ -423,7 +423,7 @@ export const DEMO_APK_META: ApkReleaseMeta = Object.freeze({
   sizeMb: "48.4 MB",
   downloadUrl:
     process.env.NEXT_PUBLIC_ANDROID_APK_URL ||
-    "https://expo.dev/artifacts/eas/stagebuddy-tier1-preview.apk",
+    "https://github.com/Asociatie-studenti-SA/HackStage/releases/download/apk-v1/stagebuddy-android.apk",
   sha256Placeholder: "sb26-tier1-eas-preview-sha256-placeholder",
   builtAt: "2026-12-12T12:00:00Z",
 });
