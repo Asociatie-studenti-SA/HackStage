@@ -1,0 +1,81 @@
+================================================================================
+HACKSTAGE 2026 — PROJECT STATE, DECISIONS & KIRO IDE HANDOFF LOG
+================================================================================
+Last Updated: 2026-12-09 23:57 EET (Bucharest)
+Workspace: d:\Hackstage
+Current Phase: 11-PAGE UI MOCKUP REVERSE-ENGINEERING + PLUM EDITORIAL LIGHT + 7 DESIGN SKILLS + TIER ROADMAP COMPLETE (ZERO PRE-WRITTEN CODE)
+Target Event: HACKSTAGE 2026 (Dec 12–13, 2026, HALO Events, Bucharest; 24-hour sprint)
+Final Locked Official App Name: StageBuddy (stagebuddy://)
+
+--------------------------------------------------------------------------------
+1. MANDATORY HACKSTAGE 2026 OFFICIAL RULES (CRITICAL — ZERO VIOLATION RISK)
+--------------------------------------------------------------------------------
+1) "One team, one challenge, one idea": Submitted cleanly under Content & Production (Official Jackpot). Unfinished lower-tier tabs stay 100% hidden (`ENABLED_TIERS`) so judges never see dead or half-built features.
+2) ZERO PRE-WRITTEN CODE BEFORE DEC 12, 2026 KICKOFF: Research, architecture `.md`, UI tokens, and design skills are allowed beforehand; `.ts/.tsx/.py/.js/.jsx/.sql` files are STRICTLY FORBIDDEN before kickoff. Laptop 4 creates a fresh timestamped commit check at Minute 0.
+3) AI as Core Prototype Pillar: Guaranteed at Tier 1 alone (Agent 1 6h .md Trend Playbook -> `video_templates` + Agent 2 Gemini 3 Flash + TransNetV2 + beat_this/ACRCloud + GCC-PHAT).
+4) Team Eligibility: 4 members (3 Builders + 1 Orchestrator), age 16+ (verified at check-in).
+5) Working Prototype & Live Stage Demo: Downloadable Android signed `.apk` QR + physical test phones over dedicated 5G hotspot (plus `/demo` read-only web route).
+6) IP Ownership & Clean Licensing: Team keeps 100% code IP; Global Records Group gets a 12-month priority partnership window; MIT/Apache libs & rights-cleared media only.
+7) Hard Clock: Verify acceptance email submission timestamp at H0, lock `ENABLED_TIERS` at Hour 20 (Feature Freeze), and upload repo + APK + backup recording at `T-60m`.
+
+--------------------------------------------------------------------------------
+2. LOCKED 1-BY-1 CLIENT-VALUE TIER ROADMAP, 11-PAGE PLUM EDITORIAL SYSTEM & 3+1 WORKFLOW
+--------------------------------------------------------------------------------
+- Team & Hardware (4 x 16 GB RAM Laptops, Physical USB/Wi-Fi Phones Only, NO Emulators/Xcode/Docker):
+  * Builder Laptop 1 (`apps/mobile/app/(tabs)/index|map|stage|food.tsx`, `app/settings.tsx`, `app/notifications.tsx`, `app/friends.tsx`, primary `features/` + `components/ui/`): `(tabs)/_layout.tsx` `ENABLED_TIERS` floating `#9428AA -> #A82291` pill dock, Global Modals (`Setari`, `Notificari`), Tab `Acasa` (`Feed` + `Creeaza clip`), `Harta` (`Traseu` + Friends + Skia fog), `Scena` (`LIVE ACUM` + `2 camere`), `Mancare` (`#4A2552` promos + Cart/QR).
+  * Builder Laptop 2 (`services/ai-worker/` + `apps/studio-web/` + isolated routes `app/(tabs)/ranks.tsx`, `app/vendor-scan.tsx`, `app/(tabs)/partners.tsx`): Modal Agent 1 (`video_templates`) & Agent 2, Next.js `/studio` + `/demo`, offline `venue_walk_edges` footpath graph + Indoor Walk Simulator (`5x` `Versiunea 1.0.0`), offline artist/track/`stage_livestreams` seed (`>= 25` demo votes), `5s` `votes:stream`, and isolated UI routes for Tiers 4–6 (`Clasament`, KDS, `Colaborari`).
+  * Builder Laptop 3 (`supabase/` + `packages/shared/`): `eas.json`/prebuild prep for Hour-2 EAS Cloud Dev Build (locking ALL native libs incl. `expo-linear-gradient`, `expo-image-picker`, `expo-sharing`, `expo-file-system`, `expo-image-manipulator`, `expo-clipboard`, `expo-video`, `expo-image`, `expo-sqlite`, `expo-secure-store`, `reanimated`, `VisionCamera`, `MapLibre`, `Skia`, `Torch-Nitro`, `MMKV`, `Stripe`, `Notifications`, `Location`, `Brightness`, `Haptics`) + Auth/JWT, `profiles`/`user_settings`/`notifications`, `video_templates`/engagement, `venue_pois`/`friendships`/`user_live_locations`, `artist_top_tracks`/`stage_livestreams`, multi-window Redis ZSETs (`youtube` + `today|week|all`), vendor promo SKUs/QR/QStash, and `saved_brand_campaigns`/DSA RLS.
+  * Orchestrator Laptop 4 (ZERO direct feature coding): Owns `main`/`preview`, triggers Hour-2 Dev Build & Hour-20 `preview` `.apk`, promotes `ENABLED_TIERS: readonly number[]`, physical phone QA (Plum Editorial Light default + Night OLED + Beach Sunlight HBM inside `Setari`, RO|EN, airplane-mode), HACKSTAGE Rules Watchdog, `T-60m` early upload, and **Fresh-Reset `1–10` Critic + 3-Judge Gate** on every tier (rejecting `<= 7.0/10` and resetting judge context after EVERY evaluation).
+- Exact 1-by-1 Build Sequence (`ENABLED_TIERS: readonly number[]`; dock display order `[6: Colaborari, 4: Clasament, 2: Harta, 1: Acasa, 5: Mancare, 3: Scena]`; initial route `index.tsx` = `Acasa`; Unfinished Tabs Completely Hidden):
+  1) Tier 1 (H0–H10, Must-Ship Core): Tab `Acasa` (Page 8 `#3B1945` `Feed` + `Foloseste template-ul`, Page 9 `Template-uri` w/ `Genereaza clip` & `Incarca clip`, 3s Hook Loop + Switch Vibe, Sequential 1/3->2/3->3/3 Export, WBT Swipe Deck, plus Global Modals `Setari` & `Notificari` filtered by `ENABLED_TIERS`; `campaign_id = null` when T6 hidden; `N=1` hides dock).
+  2) Tier 2 (H10–H13.5): Tab `Harta` (Pages 5–7 light Costinesti `.pmtiles`, `AM`/`IO` friend pins gated by `Locatia mea pe harta` + accepted friendship RLS, offline `venue_walk_edges` dotted `Traseu`, Z-5 Medical/WC/Apa/Exit above Skia fog, 14-detent Edge-Zoom, 9:16 Share Card + Terra Draw + Indoor Walk Simulator). Unlocks `N=2` dock.
+  3) Tier 3 (H13.5–H16.5): Tab `Scena` / `Pe scena` (Page 2 `#4A2552` `LIVE ACUM` hero, `Cele mai ascultate piese`, `Transmisiune live` `2 camere` `Camera scena` & `Camera public`, `Urmeaza:` fixed diacritics, standalone `ticket_refund_requests` CANCELED Relief, numberless bar, `<= 2.5 Hz` < 50ms sync). Unlocks `N=3` dock.
+  4) Tier 4 (H16.5–H18): Tab `Clasament` (Page 3 `Azi | Saptamana | Total`, `#4A2552` Top-3 Platform Cards `Instagram`/`TikTok`/`YouTube`/`StageBuddy`/`FB`/`Harta` + Gold/Silver/Bronze -> `>` 10-board `FlashList v2` drill-down + Top-3 notifications). Unlocks `N=4` dock.
+  5) Tier 5 (H18–H20): Tab `Mancare` (Page 1 search, `% Oferte | Chinezesc | Traditional | Vegan`, 2-col `#4A2552` `-15%` SKU grid, `1 order = 1 vendor`, Card/Wristband, Legea 42/2024 `18+` alcohol+energy lock, 118B Ed25519 QR + Vendor KDS; `+1h`/`+6h` Safety AI if H19.5 clears). Unlocks `N=5` dock.
+  6) Tier 6 (H20 Stretch): Tab `Colaborari` (Page 4 `Toate | TikTok | Instagram | YouTube`, white offer cards `44x44 r=12` brand plates, `CERINTE`, `Salveaza` + `Vezi detalii`, `306 px` `Aplica si filmeaza ->`, `< 500 ms` YT Bio-Code, 3-Tier Ranker, DSA `18+` RLS, `stagebuddy://create?campaign_id=...` handoff). Unlocks full `N=6` dock.
+- Single UI/Safety Lock: **Plum Editorial Light** default (`#FFFFFF` + `#4A2552` plum + `#252A4A` navy + `#9428AA -> #A82291` floating dock + `#DF2349` coral) w/ optional **Night OLED** & **Sunlight HBM** in `Setari`, typed `StyleSheet.create` (`packages/shared/theme/tokens`), `@shopify/flash-list` v2, `expo-image`, `expo-video`, Unicode comma-below Romanian (`S/s`, `T/t`, `Urmează:`, zero cedillas), `<= 2.5 Hz` strobe cap + saturated-red mosaic ban.
+
+--------------------------------------------------------------------------------
+3. JURY VALIDATION SCORECARDS (UNANIMOUS PASS ACROSS ALL PHASES)
+--------------------------------------------------------------------------------
+- Architecture Phase Baseline (`architecture/00..04` Sec. 1-3): Critic 8.71 -> 3 Judges (9.08 / 9.00 / 9.08) -> Grand Mean 8.97 / 10 (12/12 PASS).
+- Design Prompt Phase (`D01..D04`): Critic 9.45 -> 3 Judges (9.50 / 9.00 / 9.25) -> 4/4 PASS.
+- 7 Dual-Format Design Skills Phase (`architecture/05` Sec. 1-3): Critic 9.40 -> Judges (8.96 / 9.26 / 8.96) -> Grand Mean 9.15 / 10 (32/32 PASS).
+- Tiered 1-by-1 Roadmap, 3+1 Orchestrator & HACKSTAGE Rules Audit (`architecture/04` Sec. 4): Critic v3 `9.32/10` -> Judge 1 `9.30/10` -> Judge 2 v2 `9.28/10` (re-verified from `7.80`) -> Judge 3 `9.28/10` -> Grand Mean `9.30/10` (`24/24 PASS`, all subagents reset after every evaluation).
+- 11-Page UI Mockup Reverse-Engineering & `v2.0` Plum Editorial Audit (`architecture/04` Sec. 5 & `architecture/05` Sec. 4): Critic v2 `9.30/10` (from v1 `8.50` / Dim 5 `6.8 FAIL`) -> Judge 1 `9.35/10` -> Judge 2 `9.27/10` -> Judge 3 `9.40/10` -> **Grand Mean `9.33/10` (`24/24 PASS`, every subagent reset immediately after evaluation; GDPR Art. 25 `share_location_on_map DEFAULT false`, `videos.is_public DEFAULT false`, `expo-sharing`/`expo-file-system` Hour-2 lock, `#A82291` AA dock, separated WBT opt-in & stream-rights fallback applied)**.
+
+--------------------------------------------------------------------------------
+4. COMPLETE WORKSPACE FILE INVENTORY (ZERO SYMLINKS, ZERO CODE)
+--------------------------------------------------------------------------------
+d:\Hackstage\
+├── AGENTS.md                                      (Root always-on constitution, rules, 3+1 tiers & skill router)
+├── CLAUDE.md                                      (Claude Code @AGENTS.md entry pointer)
+├── PROJECT_STATE_AND_KIRO_HANDOFF.txt             (This live handoff log)
+├── .agents\skills\                                (SSOT Skills — all < 24 KB & < 500 lines)
+│   ├── 00-master-ui-tokens-and-anti-slop\SKILL.md
+│   ├── 01-social-video-and-bottom-nav\SKILL.md
+│   ├── 02-festival-food-and-qr-pickup\SKILL.md
+│   ├── 03-bump-fog-of-war-map\SKILL.md
+│   ├── 04-gamified-leaderboards\SKILL.md
+│   ├── 05-rating-and-live-sentiment\SKILL.md
+│   └── 06-brand-partner-offer-cards\SKILL.md
+├── .kiro\steering\                                (Real-file Kiro pointers using #[[file:...]])
+├── .cursor\rules\                                 (Real-file Cursor pointers using @.agents/...)
+├── architecture\
+│   ├── 00_MASTER_SYSTEM_ARCHITECTURE.md           (Master + HACKSTAGE Rules + 1-by-1 Tier Roadmap + 3+1 Plan)
+│   ├── 01_TAB1_AI_VIDEO_STUDIO_AND_TREND_ENGINE.md
+│   ├── 02_TAB2_BUMP_MAP_AND_TAB3_LIVE_STAGE_SYNC.md
+│   ├── 03_TAB4_LEADERBOARDS_TAB5_FOOD_SAFETY_TAB6_BRAND_PARTNERS.md
+│   ├── 04_AI_JURY_SCORECARD_AND_EVALUATION_LOG.md
+│   └── 05_DESIGN_SKILLS_JURY_SCORECARD.md
+├── gemini-research-prompts\                       (Batch 1: 00 + 01..06)
+├── gemini-design-research-prompts\                (Batch 2: D00 + D01..D04)
+└── gemini-research-results\                       (Complete 11/11 Mirrored Reports)
+
+--------------------------------------------------------------------------------
+5. EXACT KIRO IDE / ANTIGRAVITY / CURSOR HANDOFF INSTRUCTIONS
+--------------------------------------------------------------------------------
+1. At Hour 0 in Kiro IDE / Antigravity / Cursor: verify `#[[file:.agents/skills/00-master-ui-tokens-and-anti-slop/SKILL.md]]` expands cleanly on Windows (or click Kiro "Import a skill" on `.agents\skills\00..06` — zero symlinks).
+2. Pre-Kickoff Zero-Code Actions (Dec 8–11): register iPhone UDIDs 4+ days early; install Node 22.13+, pnpm, eas-cli, adb, Expo Orbit v2.9.0; load community skills (`expo/skills`, `supabase/agent-skills`, `callstackincubator/agent-skills`, `kajisho5/ffmpeg-skill`); provision cloud accounts (recommend $19 EAS Starter + $25 Supabase Pro) + curated static B-roll, `2048x1536` WebP map, `.pmtiles`, and 2 QR wristband cards.
+3. At Dec 12 Minute 1: Verify zero pre-code in git init, compile the single Hour-2 EAS Dev Build, and execute **Tier 1 -> Tier 2 -> ... -> Tier 6** sequentially with `3 Builders + 1 Fresh-Reset Orchestrator` until Hour-20 Freeze and `T-60m` submission.
+================================================================================
