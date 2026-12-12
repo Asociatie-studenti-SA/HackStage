@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { formatCompactCount, getStudioCopy, resolveI18nText } from "../lib/i18n.ts";
+import { formatDemoStepAria, formatDemoStepValue, formatReadyRatio } from "../lib/i18n.ts";
+import { computeDemoFlowProgress } from "../lib/progressMetrics.ts";
 import { buildQrMatrix, QR_MATRIX_SIZE } from "../lib/qrSvg.ts";
 import { QR_WHITE_ISLAND, getThemeTokens, type ThemeMode } from "../lib/tokens.ts";
 import type {
@@ -14,6 +16,7 @@ import type {
   WorkerMode,
 } from "../lib/types.ts";
 import { StudioChrome } from "./StudioChrome.tsx";
+import { DashboardProgressBar } from "./DashboardProgressBar.tsx";
 
 export interface DemoJudgeMirrorData {
   readonly mode: WorkerMode;
@@ -50,6 +53,22 @@ export function DemoJudgeMirror({ initialData }: DemoJudgeMirrorProps) {
   const activeStep = initialData.flowSteps[activeStepIndex] ?? initialData.flowSteps[0];
   const activeClip =
     initialData.feedItems[activeFeedIndex] ?? initialData.feedItems[0] ?? null;
+
+  const flowProgress = useMemo(
+    () =>
+      computeDemoFlowProgress({
+        activeStepIndex,
+        totalSteps: initialData.flowSteps.length,
+        readyClips: initialData.stats.approvedArtistClips,
+        totalClips: initialData.stats.totalReadyClips,
+      }),
+    [
+      activeStepIndex,
+      initialData.flowSteps.length,
+      initialData.stats.approvedArtistClips,
+      initialData.stats.totalReadyClips,
+    ],
+  );
 
   const handleCopyApkUrl = async () => {
     try {
@@ -251,6 +270,32 @@ export function DemoJudgeMirror({ initialData }: DemoJudgeMirrorProps) {
               <p style={{ margin: 0, fontSize: 13, color: tokens.text.secondary }}>
                 {copy.flowSubheading}
               </p>
+            </div>
+
+            <div style={{ marginBottom: 16 }}>
+              <DashboardProgressBar
+                testId="demo-flow-progress"
+                label={copy.demoFlowProgressLabel}
+                percent={flowProgress.percent}
+                valueText={formatDemoStepValue(
+                  locale,
+                  flowProgress.currentStep,
+                  flowProgress.totalSteps,
+                  flowProgress.percent,
+                )}
+                ariaLabel={formatDemoStepAria(
+                  locale,
+                  flowProgress.currentStep,
+                  flowProgress.totalSteps,
+                  flowProgress.percent,
+                )}
+                subText={formatReadyRatio(
+                  locale,
+                  flowProgress.readyClips,
+                  flowProgress.totalClips,
+                  flowProgress.readyPercent,
+                )}
+              />
             </div>
 
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
