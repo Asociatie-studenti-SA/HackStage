@@ -1,6 +1,6 @@
 import { loadStudioQueue, resolveRuntimeEnvConfig } from "../src/lib/studioApi.ts";
 import { canAccessStudio } from "../src/lib/swipeEngine.ts";
-import type { AppRole } from "../src/lib/types.ts";
+import { ENABLED_TIERS, type AppRole } from "../src/lib/types.ts";
 import { SwipeDeckWorkspace } from "../src/components/SwipeDeckWorkspace.tsx";
 
 export const dynamic = "force-dynamic";
@@ -32,7 +32,7 @@ export default async function StudioHomePage({
       ? queueResult.data
       : {
           mode: envConfig.mode,
-          enabledTiers: [1],
+          enabledTiers: [...ENABLED_TIERS],
           pendingDeck: [],
           approvedQueue: [],
           recutQueue: [],

@@ -87,8 +87,8 @@ function collectFoodSourceFiles(): string[] {
   return files;
 }
 
-test("ENABLED_TIERS stays [1] and /food route guard redirects until Tier 5 unlocks", () => {
-  assert.deepEqual([...ENABLED_TIERS], [1]);
+test("ENABLED_TIERS unlocks [1..6] and /food route guard redirects until Tier 5 unlocks", () => {
+  assert.deepEqual([...ENABLED_TIERS], [1, 2, 3, 4, 5, 6]);
   assert.equal(getRouteGuardRedirect("/food", [1]), "/");
   assert.equal(getRouteGuardRedirect("/(tabs)/food", [1, 2, 3, 4]), "/");
   assert.equal(getRouteGuardRedirect("/food", [1, 2, 3, 4, 5]), null);

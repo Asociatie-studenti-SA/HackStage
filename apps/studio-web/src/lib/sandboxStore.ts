@@ -442,7 +442,7 @@ export const TIER1_DEMO_FLOW_STEPS: readonly DemoFlowStep[] = Object.freeze([
       en: "Vertical 9:16 guest-accessible player with tabular right engagement rail and Use this template CTA.",
     },
     highlights: [
-      { ro: "ENABLED_TIERS = [1] ascunde bara de jos (0 stub-uri)", en: "ENABLED_TIERS = [1] hides bottom dock (0 stubs)" },
+      { ro: "ENABLED_TIERS = [1, 2, 3, 4, 5, 6] activează 6 tab-uri în ordinea [6, 4, 2, 1, 5, 3]", en: "ENABLED_TIERS = [1, 2, 3, 4, 5, 6] enables 6 dock tabs in [6, 4, 2, 1, 5, 3] order" },
       { ro: "Follow, Like, Comment, Save legate atomic la Postgres", en: "Follow, Like, Comment, Save backed by atomic Postgres triggers" },
       { ro: "Safe box 823x960 px protejează fețele de HUD", en: "823x960 px organic safe box keeps faces clear of HUD" },
     ],

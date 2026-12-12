@@ -88,8 +88,8 @@ test("role guard: only vendor / wbt_ops / admin, and only once Tier 5 is on", ()
   assert.equal(tierOff.redirectTo, "/");
 });
 
-test("ENABLED_TIERS stays [1] on main", () => {
-  assert.deepEqual([...ENABLED_TIERS], [1]);
+test("ENABLED_TIERS unlocks [1..6] on main", () => {
+  assert.deepEqual([...ENABLED_TIERS], [1, 2, 3, 4, 5, 6]);
 });
 
 test("VisionCamera binds exclusively ['qr-code'], 'preview', focus isActive, 1200 ms lock, 56 pt torch", () => {

@@ -11,9 +11,10 @@
  *   - Art. 114 Cod Fiscal 10% withholding vs PFA/SRL B2B net calculator.
  */
 
+import { AGE_TIERS, type AgeTier } from "../contracts/model.ts";
+
 /** Age tiers resolved server-side from the signed JWT ticket claim. No client self-declaration exists. */
-export const AGE_TIERS = ["18_PLUS_VERIFIED", "MINOR_OR_UNVERIFIED"] as const;
-export type AgeTier = (typeof AGE_TIERS)[number];
+export { AGE_TIERS, type AgeTier };
 
 /** CNA 116/2026 broadcast-notice reach threshold. */
 export const CNA_NOTICE_REACH_THRESHOLD = 100_000;

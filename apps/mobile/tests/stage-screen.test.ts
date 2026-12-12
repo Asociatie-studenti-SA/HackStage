@@ -69,8 +69,8 @@ test("stage screen and feature modules exist", () => {
   assert.ok(fs.existsSync(STAGE_FEATURE_DIR), "src/features/stage must exist");
 });
 
-test("ENABLED_TIERS stays [1] — S18 never flips the tier gate", () => {
-  assert.deepEqual([...ENABLED_TIERS], [1]);
+test("ENABLED_TIERS unlocks all 6 tiers [1..6]", () => {
+  assert.deepEqual([...ENABLED_TIERS], [1, 2, 3, 4, 5, 6]);
 });
 
 test("Romanian lineup heading is exactly 'Urmează:' with comma-below diacritics", () => {

@@ -49,6 +49,7 @@ export const STUDIO_COPY = {
     brandTagline: "WBT Artist Swipe Deck & Oglindă Juriu",
     navStudio: "Studio Swipe Deck",
     navDemo: "Oglindă Demo /demo",
+    navOps: "Consolă Ops /ops",
     modeSandbox: "Mod Sandbox Offline",
     modeLive: "Mod Live Conectat",
     localeToggleLabel: "Limbă",
@@ -106,9 +107,9 @@ export const STUDIO_COPY = {
     lastActionPrefix: "Ultima acțiune",
     keyboardHint: "Taste rapide: ← Arhivează · ↑ Re-Cut · → Aprobă · Z Anulează",
     demoEyebrow: "OGLINDĂ LIVE JURIU · DOAR CITIRE",
-    demoTitle: "StageBuddy Tier 1 · Prezentare Live & Descărcare Android",
+    demoTitle: "StageBuddy · Prezentare Live & Descărcare Android",
     demoSubtitle:
-      "Experiență completă Tier 1 (Acasă Feed + Template-uri + Montaj AI < 25s + Export Secvențial + WBT Swipe). Tab-urile nefinalizate sunt ascunse complet prin ENABLED_TIERS = [1].",
+      "Experiență completă Tiers 1–6 (Acasă, Hartă, Scenă, Clasament, Mâncare, Colaborări + WBT Swipe + Ops). Toate cele 6 tab-uri sunt active prin ENABLED_TIERS = [1, 2, 3, 4, 5, 6].",
     demoOpenStudio: "Deschide WBT Studio (/studio)",
     apkCardTitle: "Instalare Android .apk (EAS Preview)",
     apkCardSubtitle:
@@ -117,7 +118,7 @@ export const STUDIO_COPY = {
     apkCopyUrl: "Copiază link .apk",
     apkCopied: "Link .apk copiat",
     apkDirectLink: "Descarcă .apk",
-    flowHeading: "Flux Demo StageBuddy Tier 1 (ENABLED_TIERS = [1])",
+    flowHeading: "Flux Demo StageBuddy (ENABLED_TIERS = [1, 2, 3, 4, 5, 6])",
     flowSubheading:
       "Selectează oricare dintre cei 5 pași pentru a inspecta arhitectura și regulile de conformitate.",
     feedPreviewHeading: "Previzualizare Live Feed (Read-Only)",
@@ -150,6 +151,7 @@ export const STUDIO_COPY = {
     brandTagline: "WBT Artist Swipe Deck & Live Judge Mirror",
     navStudio: "Studio Swipe Deck",
     navDemo: "Judge Mirror /demo",
+    navOps: "Ops Console /ops",
     modeSandbox: "Offline Sandbox Mode",
     modeLive: "Live Connected Mode",
     localeToggleLabel: "Language",
@@ -207,9 +209,9 @@ export const STUDIO_COPY = {
     lastActionPrefix: "Last action",
     keyboardHint: "Shortcuts: ← Archive · ↑ Re-Cut · → Approve · Z Undo",
     demoEyebrow: "LIVE JUDGE MIRROR · READ-ONLY",
-    demoTitle: "StageBuddy Tier 1 · Live Flow & Android Download",
+    demoTitle: "StageBuddy · Live Flow & Android Download",
     demoSubtitle:
-      "End-to-end Tier 1 showcase (Home Feed + Templates + < 25s AI Cut + Sequential Export + WBT Swipe). Unfinished tiers remain completely hidden via ENABLED_TIERS = [1].",
+      "Full Tiers 1–6 showcase (Home, Map, Stage, Ranks, Food, Partners + WBT Swipe + Ops). All 6 tabs are live via ENABLED_TIERS = [1, 2, 3, 4, 5, 6].",
     demoOpenStudio: "Open WBT Studio (/studio)",
     apkCardTitle: "Android .apk Install (EAS Preview)",
     apkCardSubtitle:
@@ -218,7 +220,7 @@ export const STUDIO_COPY = {
     apkCopyUrl: "Copy .apk URL",
     apkCopied: ".apk URL copied",
     apkDirectLink: "Download .apk",
-    flowHeading: "StageBuddy Tier 1 Demo Flow (ENABLED_TIERS = [1])",
+    flowHeading: "StageBuddy Demo Flow (ENABLED_TIERS = [1, 2, 3, 4, 5, 6])",
     flowSubheading:
       "Select any of the 5 steps to inspect the live mobile surface and compliance gates.",
     feedPreviewHeading: "Live Feed Preview (Read-Only)",

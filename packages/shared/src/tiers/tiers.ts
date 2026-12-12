@@ -15,7 +15,7 @@ export type Tier = 1 | 2 | 3 | 4 | 5 | 6;
 /** `0` marks surfaces that never depend on a tier (support rows, safety alerts). */
 export type RequiredTier = 0 | Tier;
 
-export const ENABLED_TIERS: readonly number[] = Object.freeze([1]);
+export const ENABLED_TIERS: readonly number[] = Object.freeze([1, 2, 3, 4, 5, 6]);
 
 export const DOCK_DISPLAY_ORDER: readonly Tier[] = Object.freeze([6, 4, 2, 1, 5, 3] as const);
 

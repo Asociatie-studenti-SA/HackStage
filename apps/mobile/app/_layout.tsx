@@ -93,6 +93,14 @@ function RootNavigator(): React.ReactElement {
           name="notifications"
           options={{ presentation: "modal", headerShown: false }}
         />
+        <Stack.Screen
+          name="friends"
+          options={{ presentation: "modal", headerShown: false }}
+        />
+        <Stack.Screen
+          name="vendor-scan"
+          options={{ presentation: "fullScreenModal", headerShown: false }}
+        />
       </Stack>
       <JustInTimeTicketSheet />
     </View>

@@ -99,8 +99,8 @@ test("GDPR Art. 25 privacy-by-default settings lock location and public account 
   assert.equal(gdprDefaults.is_public_account, false);
 });
 
-test("Setări strictly hides Tiers 2-6 sections and toggles when ENABLED_TIERS=[1]", () => {
-  assert.deepEqual(DEFAULT_ENABLED_TIERS, [1]);
+test("Setări strictly hides Tiers 2-6 sections and toggles when explicit [1] while default is [1..6]", () => {
+  assert.deepEqual(DEFAULT_ENABLED_TIERS, [1, 2, 3, 4, 5, 6]);
 
   const rowsTier1 = getVisibleSettingsRows([1]);
   const rowIdsTier1 = rowsTier1.map((row) => row.id);

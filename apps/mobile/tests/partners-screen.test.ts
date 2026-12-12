@@ -63,8 +63,8 @@ function collectPartnerSourceFiles(): string[] {
   return files;
 }
 
-test("ENABLED_TIERS stays [1] and /partners route guard redirects until Tier 6 unlocks", () => {
-  assert.deepEqual([...ENABLED_TIERS], [1]);
+test("ENABLED_TIERS unlocks [1..6] and /partners route guard redirects until Tier 6 unlocks", () => {
+  assert.deepEqual([...ENABLED_TIERS], [1, 2, 3, 4, 5, 6]);
   assert.equal(getRouteGuardRedirect("/partners", [1]), "/");
   assert.equal(getRouteGuardRedirect("/(tabs)/partners", [1, 2, 3, 4, 5]), "/");
   assert.equal(getRouteGuardRedirect("/partners", [1, 2, 3, 4, 5, 6]), null);

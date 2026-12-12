@@ -7,7 +7,7 @@ import { themeTokensToCssVars, type ThemeMode } from "../lib/tokens.ts";
 import type { Locale, WorkerMode } from "../lib/types.ts";
 
 export interface StudioChromeProps {
-  readonly activeRoute: "studio" | "demo";
+  readonly activeRoute: "studio" | "demo" | "ops";
   readonly locale: Locale;
   readonly onLocaleChange: (next: Locale) => void;
   readonly themeMode: ThemeMode;
@@ -59,6 +59,12 @@ export function StudioChrome({
               className={`pill-nav-link ${activeRoute === "demo" ? "active" : ""}`}
             >
               {copy.navDemo}
+            </Link>
+            <Link
+              href="/ops"
+              className={`pill-nav-link ${activeRoute === "ops" ? "active" : ""}`}
+            >
+              {copy.navOps}
             </Link>
 
             <span className="mode-badge" data-testid="runtime-mode-badge">
