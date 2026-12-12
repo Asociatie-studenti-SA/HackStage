@@ -10,6 +10,8 @@ data/
 .env.local
 .env.*.local
 .expo/
+apps/mobile/android/
+apps/mobile/ios/
 dist/
 build/
 .next/

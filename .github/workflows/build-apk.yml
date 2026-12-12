@@ -1,0 +1,77 @@
+name: Build Android APK
+
+# Sideload APK fara cont Expo/EAS: build local pe runner cu
+# `expo prebuild` + Gradle. Release-ul este semnat cu debug.keystore-ul
+# generat de template-ul Expo (android/app/build.gradle ->
+# signingConfigs.debug), deci APK-ul se poate instala direct pe telefon,
+# dar NU poate fi publicat pe Google Play (acela cere o cheie de upload dedicata).
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "apps/mobile/**"
+      - "packages/shared/**"
+      - ".github/workflows/build-apk.yml"
+  push:
+    branches: [main]
+    paths:
+      - "apps/mobile/**"
+      - "packages/shared/**"
+      - ".github/workflows/build-apk.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages (compileSdk 36)
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
+      - name: Fixuri gate (invariants + typecheck + mobile tests)
+        working-directory: apps/mobile
+        run: |
+          npm ci --no-audit --no-fund
+          node ../../scripts/check-invariants.mjs
+          npm run typecheck
+          npm test
+
+      - name: Generate android/ (expo prebuild)
+        working-directory: apps/mobile
+        env:
+          CI: "1"
+        run: npx expo prebuild --platform android --clean
+
+      - name: Build release APK (arm64 = telefoane, x86_64 = emulator)
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64 --no-daemon
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: stagebuddy-release-apk
+          path: apps/mobile/android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
