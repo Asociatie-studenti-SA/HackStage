@@ -1,10 +1,12 @@
-export type AudioTier = "TIER_A_GLOBAL" | "TIER_A_BRAND_AD" | "TIER_B_ORGANIC";
-export type VideoStatus =
-  | "PROCESSING"
-  | "READY"
-  | "RETAKE_REQUIRED"
-  | "BLOCKED_SAFETY"
-  | "ARCHIVED";
+import {
+  CONTENT_LIMITS,
+  THEMES,
+  type AppNotification,
+  type AudioTier,
+  type VideoStatus
+} from "../../../../../packages/shared/src/index.ts";
+
+export type { AudioTier, VideoStatus };
 
 export interface SandboxFeedVideo {
   readonly id: string;
@@ -107,11 +109,7 @@ export interface SandboxRuntimeConfig {
 }
 
 const TUS_CHUNK_SIZE_BYTES = 6 * 1024 * 1024;
-const HASH_CHAR = String.fromCharCode(35);
-
-function avatarTokenColor(code: string): string {
-  return `${HASH_CHAR}${code}`;
-}
+const BRAND_TOKENS = THEMES.light_plum.brand;
 
 export function createSeedTemplates(): readonly SandboxVideoTemplate[] {
   return [
@@ -225,7 +223,7 @@ export function createSeedFeedVideos(): readonly SandboxFeedVideo[] {
       user_id: "usr-ioana",
       author_handle: "@ioana.dance",
       author_initials: "IO",
-      author_avatar_color: avatarTokenColor("C22DA6"),
+      author_avatar_color: BRAND_TOKENS.orchidEnd,
       template_id: "tpl-squad-festival",
       trend_id: "trend-squad-01",
       r2_mp4_url: "https://cdn.stagebuddy.ro/edited/demo-ioana-squad.mp4",
@@ -253,7 +251,7 @@ export function createSeedFeedVideos(): readonly SandboxFeedVideo[] {
       user_id: "usr-vlad",
       author_handle: "@vlad.vlogs",
       author_initials: "VL",
-      author_avatar_color: avatarTokenColor("9428AA"),
+      author_avatar_color: BRAND_TOKENS.orchidStart,
       template_id: "tpl-dans-refren",
       trend_id: "trend-dans-02",
       r2_mp4_url: "https://cdn.stagebuddy.ro/edited/demo-vlad-dans.mp4",
@@ -281,7 +279,7 @@ export function createSeedFeedVideos(): readonly SandboxFeedVideo[] {
       user_id: "usr-ana",
       author_handle: "@ana.vibes",
       author_initials: "AN",
-      author_avatar_color: avatarTokenColor("4A2552"),
+      author_avatar_color: BRAND_TOKENS.plum,
       template_id: "tpl-mainstage-noapte",
       trend_id: "trend-noapte-04",
       r2_mp4_url: "https://cdn.stagebuddy.ro/edited/demo-ana-noapte.mp4",
@@ -686,7 +684,7 @@ export class VideoSandboxStore {
       user_id: "usr-local-viewer",
       author_handle: handle,
       author_initials: initials,
-      author_avatar_color: avatarTokenColor("9428AA"),
+      author_avatar_color: BRAND_TOKENS.orchidStart,
       template_id: params.template_id,
       trend_id: params.trend_id,
       r2_mp4_url: params.r2_mp4_url,
@@ -739,7 +737,10 @@ export class VideoSandboxStore {
             : ["#festival", "#stagebuddy"];
 
     const hashtags = isCommercial
-      ? ["#publicitate", "#ad", ...baseTags].slice(0, 5)
+      ? [...CONTENT_LIMITS.disclosureHashtags, ...baseTags].slice(
+          0,
+          CONTENT_LIMITS.maxHashtags
+        )
       : baseTags;
     const captionBase =
       matchedTemplate.category === "dans"
@@ -785,20 +786,15 @@ export class VideoSandboxStore {
   }
 }
 
-export function buildViewMilestoneNotification(video: {
-  readonly id: string;
-  readonly views_count: number;
-}): {
+export function buildViewMilestoneNotification(
+  video: {
+    readonly id: string;
+    readonly views_count: number;
+  },
+  userId = "usr_stagebuddy_guest"
+): {
   readonly triggered: boolean;
-  readonly notification?: {
-    readonly category: "video";
-    readonly title_i18n: { readonly ro: string; readonly en: string };
-    readonly body_i18n: { readonly ro: string; readonly en: string };
-    readonly icon_type: "video";
-    readonly accent_token: "brand.orchidText";
-    readonly deep_link_path: "/";
-    readonly required_tier: 1;
-  };
+  readonly notification?: AppNotification;
 } {
   if (video.views_count <= 10_000) {
     return { triggered: false };
@@ -806,6 +802,8 @@ export function buildViewMilestoneNotification(video: {
   return {
     triggered: true,
     notification: {
+      id: `notif_milestone_${video.id}`,
+      user_id: userId,
       category: "video",
       title_i18n: {
         ro: "Clipul tău a trecut de 10K vizualizări",
@@ -818,7 +816,9 @@ export function buildViewMilestoneNotification(video: {
       icon_type: "video",
       accent_token: "brand.orchidText",
       deep_link_path: "/",
-      required_tier: 1
+      required_tier: 1,
+      is_read: false,
+      created_at: new Date().toISOString()
     }
   };
 }

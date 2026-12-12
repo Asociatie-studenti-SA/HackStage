@@ -1,48 +1,33 @@
-export type Locale = "ro" | "en";
-export type ThemeMode = "light_plum" | "night_oled" | "sunlight_hbm";
+import type {
+  AudioTier,
+  I18nText,
+  Locale,
+  SwipeStatus,
+  TemplateCategory,
+  TemplateFilter,
+  ThemeMode,
+  TicketJwtClaims,
+  TikTokPrivacyLevel,
+  VideoStatus
+} from "../../../../../packages/shared/src/index.ts";
 
-export type AudioTier = "TIER_A_GLOBAL" | "TIER_A_BRAND_AD" | "TIER_B_ORGANIC";
-export type VideoStatus =
-  | "PROCESSING"
-  | "READY"
-  | "RETAKE_REQUIRED"
-  | "BLOCKED_SAFETY"
-  | "ARCHIVED";
-export type SwipeStatus =
-  | "PENDING"
-  | "APPROVED_ARTIST_QUEUE"
-  | "RECUT_REQUESTED"
-  | "ARCHIVED";
+export type {
+  AudioTier,
+  Locale,
+  SwipeStatus,
+  ThemeMode,
+  TicketJwtClaims,
+  TikTokPrivacyLevel,
+  VideoStatus
+};
 
-export type TemplateCategoryFilter =
-  | "toate"
-  | "prietenie"
-  | "dans"
-  | "mancare"
-  | "noapte";
+export type TemplateCategoryFilter = TemplateFilter;
 
-export type VideoTemplateCategory =
-  | "prietenie"
-  | "dans"
-  | "mancare"
-  | "noapte"
-  | "general";
+export type VideoTemplateCategory = TemplateCategory;
 
 export type AcasaSegment = "feed" | "create";
 
-export interface LocalizedText {
-  readonly ro: string;
-  readonly en: string;
-}
-
-export interface TicketJwtClaims {
-  readonly ticket_id: string | null;
-  readonly ticket_tier: "GA" | "PROMENADE" | "VIP" | "BACKSTAGE" | null;
-  readonly is_adult_18_plus: boolean;
-  readonly age_tier: "18_PLUS_VERIFIED" | "MINOR_OR_UNVERIFIED";
-  readonly parental_consent_ok: boolean;
-  readonly app_role: "attendee" | "artist_manager" | "wbt_ops" | "admin";
-}
+export type LocalizedText = I18nText;
 
 export interface UserSettingsSubset {
   readonly locale: Locale;

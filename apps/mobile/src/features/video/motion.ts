@@ -1,3 +1,5 @@
+import { CONTENT_LIMITS, isDockVisible } from "../../../../../packages/shared/src/index.ts";
+
 export interface SpringPreset {
   readonly mass: number;
   readonly stiffness: number;
@@ -48,15 +50,15 @@ export const VIDEO_UI_GEOMETRY = {
   exportPreviewWidth: 132,
   exportPreviewHeight: 234,
   exportCtaHeight: 52,
-  maxFlashHz: 2.5,
-  gentleGlowHz: 0.5
+  maxFlashHz: CONTENT_LIMITS.maxFlashHz,
+  gentleGlowHz: CONTENT_LIMITS.maxGentleGlowHz
 } as const;
 
 export function getBottomDockClearance(
   enabledTiers: readonly number[],
   bottomInset: number
 ): number {
-  if (enabledTiers.length <= 1) {
+  if (!isDockVisible(enabledTiers)) {
     return bottomInset;
   }
   return (

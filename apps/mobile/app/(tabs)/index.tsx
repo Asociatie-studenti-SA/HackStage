@@ -47,6 +47,7 @@ export default function AcasaScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{
     segment?: string;
+    mode?: string;
     template_id?: string;
     campaign_id?: string;
   }>();
@@ -56,7 +57,9 @@ export default function AcasaScreen() {
   const storeRef = useRef(new VideoSandboxStore());
 
   const [activeSegment, setActiveSegment] = useState<AcasaSegment>(
-    params.segment === "create" || params.template_id ? "create" : "feed"
+    params.segment === "create" || params.mode === "create" || params.template_id
+      ? "create"
+      : "feed"
   );
   const [feedVideos, setFeedVideos] = useState<readonly SandboxFeedVideo[]>([]);
   const [allTemplates, setAllTemplates] = useState<readonly SandboxVideoTemplate[]>([]);
@@ -104,8 +107,10 @@ export default function AcasaScreen() {
     if (typeof params.template_id === "string" && params.template_id.length > 0) {
       setLockedTemplateId(params.template_id);
       setActiveSegment("create");
+    } else if (params.segment === "create" || params.mode === "create") {
+      setActiveSegment("create");
     }
-  }, [params.template_id]);
+  }, [params.mode, params.segment, params.template_id]);
 
   const filteredTemplates = useMemo(
     () => filterTemplatesByCategory(allTemplates, activeCategory),
@@ -197,9 +202,9 @@ export default function AcasaScreen() {
         )
       );
 
-      const milestone = buildViewMilestoneNotification(video);
-      if (milestone.triggered) {
-        appState.incrementUnreadNotifications();
+      const milestone = buildViewMilestoneNotification(video, appState.userId);
+      if (milestone.triggered && milestone.notification) {
+        appState.addNotification(milestone.notification);
       }
 
       const localUri = await ensureLocalMp4File(video.r2_mp4_url, video.id);
@@ -562,7 +567,7 @@ export default function AcasaScreen() {
       />
 
       <ExportHookSheet
-        visible={isExportVisible}
+        visible={isExportVisible && !appState.isJitSheetVisible}
         draft={exportDraft}
         templates={allTemplates}
         locale={appState.locale}
@@ -574,7 +579,13 @@ export default function AcasaScreen() {
         onUpdateDraft={setExportDraft}
         onRecutVibe={handleRecutVibe}
         onPublishStageBuddy={handlePublishStageBuddy}
-        onRequireTicketLink={() => setIsJitTicketVisible(true)}
+        onRequireTicketLink={() => {
+          if (appState.hasS7Provider) {
+            appState.openJitTicketSheet(VIDEO_COPY[appState.locale].exportSheet.title);
+          } else {
+            setIsJitTicketVisible(true);
+          }
+        }}
         onPublishedComplete={() => {
           setIsExportVisible(false);
           setActiveSegment("feed");
@@ -582,16 +593,18 @@ export default function AcasaScreen() {
         onClose={() => setIsExportVisible(false)}
       />
 
-      <JitTicketSheetModal
-        visible={isJitTicketVisible}
-        locale={appState.locale}
-        themeMode={appState.themeMode}
-        onClose={() => setIsJitTicketVisible(false)}
-        onVerify={appState.linkTicketWithCode}
-        onLinkedSuccess={() => {
-          setIsJitTicketVisible(false);
-        }}
-      />
+      {!appState.hasS7Provider ? (
+        <JitTicketSheetModal
+          visible={isJitTicketVisible}
+          locale={appState.locale}
+          themeMode={appState.themeMode}
+          onClose={() => setIsJitTicketVisible(false)}
+          onVerify={appState.linkTicketWithCode}
+          onLinkedSuccess={() => {
+            setIsJitTicketVisible(false);
+          }}
+        />
+      ) : null}
     </View>
   );
 }

@@ -5,6 +5,11 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
+  CONTENT_LIMITS,
+  notificationSchema,
+  THEMES
+} from "../../../packages/shared/src/index.ts";
+import {
   formatCompactCount,
   formatDurationClock,
   formatRecClock,
@@ -132,6 +137,7 @@ test("Page 8 Feed sandbox engagement, follow, comments, and >10K milestone trigg
   assert.equal(milestone.triggered, true);
   assert.equal(milestone.notification?.required_tier, 1);
   assert.equal(milestone.notification?.category, "video");
+  assert.equal(notificationSchema.safeParse(milestone.notification).success, true);
 });
 
 test("Page 9 Template-uri category filtering and pre-flight black-frame/blur detection", async () => {
@@ -503,4 +509,25 @@ test("Static invariants: FlashList v2, expo-video, expo-image, picker/sharing/fs
   assert.ok(combined.includes("expo-linear-gradient"));
   assert.ok(combined.includes("react-native-safe-area-context"));
   assert.ok(combined.includes("react-native-vision-camera"));
+
+  // Real S1 packages/shared & S7 AppStateContext wiring
+  assert.equal(resolveThemeTokens("light_plum"), THEMES.light_plum);
+  assert.equal(resolveThemeTokens("night_oled"), THEMES.night_oled);
+  assert.equal(resolveThemeTokens("sunlight_hbm"), THEMES.sunlight_hbm);
+  assert.equal(MAX_EXPORT_HASHTAGS, CONTENT_LIMITS.maxHashtags);
+
+  const s7BridgeSource = fs.readFileSync(
+    path.join(MOBILE_ROOT, "src", "features", "video", "S7Bridge.tsx"),
+    "utf8"
+  );
+  assert.ok(s7BridgeSource.includes("../../state/AppStateContext"));
+  assert.ok(s7BridgeSource.includes("useAppState"));
+
+  const indexSource = fs.readFileSync(
+    path.join(MOBILE_ROOT, "app", "(tabs)", "index.tsx"),
+    "utf8"
+  );
+  assert.ok(indexSource.includes("params.mode === \"create\""));
+  assert.ok(indexSource.includes("openJitTicketSheet"));
+  assert.ok(indexSource.includes("addNotification"));
 });

@@ -1,21 +1,19 @@
-export type AudioTier = "TIER_A_GLOBAL" | "TIER_A_BRAND_AD" | "TIER_B_ORGANIC";
-export type VideoStatus =
-  | "PROCESSING"
-  | "READY"
-  | "RETAKE_REQUIRED"
-  | "BLOCKED_SAFETY"
-  | "ARCHIVED";
-export type TemplateCategoryFilter =
-  | "toate"
-  | "prietenie"
-  | "dans"
-  | "mancare"
-  | "noapte";
-export type TikTokPrivacyLevel =
-  | "PUBLIC_TO_EVERYONE"
-  | "MUTUAL_FOLLOW_FRIENDS"
-  | "FOLLOWER_OF_CREATOR"
-  | "SELF_ONLY";
+import {
+  CONTENT_LIMITS,
+  createTikTokExportDefaults,
+  resolveCampaignId,
+  type AudioTier,
+  type TemplateFilter as TemplateCategoryFilter,
+  type TikTokPrivacyLevel,
+  type VideoStatus
+} from "../../../../../packages/shared/src/index.ts";
+
+export type {
+  AudioTier,
+  TemplateCategoryFilter,
+  TikTokPrivacyLevel,
+  VideoStatus
+};
 export type ExportStepTarget = "stagebuddy" | "tiktok" | "meta";
 
 export interface TicketClaimsInput {
@@ -134,7 +132,7 @@ export interface SequentialExportOutcome {
   readonly executedOrder: readonly ExportStepTarget[];
 }
 
-export const MAX_EXPORT_HASHTAGS = 5;
+export const MAX_EXPORT_HASHTAGS = CONTENT_LIMITS.maxHashtags;
 export const BLACK_POCKET_MEAN_LUMA_THRESHOLD = 15;
 export const BLACK_POCKET_FRAME_LUMA_THRESHOLD = 18;
 export const BLACK_POCKET_DARK_RATIO_THRESHOLD = 0.7;
@@ -144,11 +142,8 @@ export function resolveEffectiveCampaignId(
   campaignId: string | null | undefined,
   enabledTiers: readonly number[]
 ): string | null {
-  if (!enabledTiers.includes(6)) {
-    return null;
-  }
   const trimmed = typeof campaignId === "string" ? campaignId.trim() : "";
-  return trimmed.length > 0 ? trimmed : null;
+  return resolveCampaignId(trimmed.length > 0 ? trimmed : null, enabledTiers);
 }
 
 export function evaluatePreFlightFrames(
@@ -238,7 +233,8 @@ export function sanitizeSidecarHashtags(
   enabledTiers: readonly number[]
 ): readonly string[] {
   const effectiveCampaignId = resolveEffectiveCampaignId(campaignId, enabledTiers);
-  const mandatoryTags = effectiveCampaignId !== null ? ["#publicitate", "#ad"] : [];
+  const mandatoryTags =
+    effectiveCampaignId !== null ? CONTENT_LIMITS.disclosureHashtags : [];
   const seen = new Set<string>();
   const cleaned: string[] = [];
 
@@ -297,7 +293,7 @@ export function clampCaptionAndHashtags(
   });
 
   if (disclosureLocked) {
-    for (const mandatory of ["#publicitate", "#ad"]) {
+    for (const mandatory of CONTENT_LIMITS.disclosureHashtags) {
       if (!seenInText.has(mandatory)) {
         nextCaption = `${nextCaption.trim()} ${mandatory}`.trim();
       }
@@ -340,6 +336,7 @@ export function createInitialExportState(params: {
     disclosureLocked && params.audio_tier === "TIER_A_GLOBAL"
       ? "TIER_A_BRAND_AD"
       : params.audio_tier;
+  const tikTokDefaults = createTikTokExportDefaults();
 
   return {
     job_id: params.job_id,
@@ -364,11 +361,11 @@ export function createInitialExportState(params: {
       instagram: false,
       facebook: false
     },
-    privacy_level: null,
-    allow_comment: false,
-    allow_duet: false,
-    allow_stitch: false,
-    brand_content_toggle: false,
+    privacy_level: tikTokDefaults.privacy_level,
+    allow_comment: tikTokDefaults.allow_comment,
+    allow_duet: tikTokDefaults.allow_duet,
+    allow_stitch: tikTokDefaults.allow_stitch,
+    brand_content_toggle: tikTokDefaults.brand_content_toggle,
     your_brand_toggle: false,
     music_usage_confirmed: false
   };

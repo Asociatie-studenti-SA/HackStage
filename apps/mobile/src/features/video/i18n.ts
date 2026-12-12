@@ -1,4 +1,9 @@
-export type Locale = "ro" | "en";
+import {
+  formatCompactCount as sharedFormatCompactCount,
+  type Locale
+} from "../../../../../packages/shared/src/index.ts";
+
+export type { Locale };
 export type TemplateCategoryKey = "toate" | "prietenie" | "dans" | "mancare" | "noapte";
 
 export interface VideoCopy {
@@ -426,16 +431,8 @@ export const VIDEO_COPY: Readonly<Record<Locale, VideoCopy>> = {
 };
 
 export function formatCompactCount(count: number, locale: Locale): string {
-  const safeCount = Math.max(0, Math.floor(count));
-  if (safeCount >= 1_000_000) {
-    const val = (safeCount / 1_000_000).toFixed(1).replace(/\.0$/, "");
-    return locale === "ro" ? `${val.replace(".", ",")}M` : `${val}M`;
-  }
-  if (safeCount >= 1_000) {
-    const val = (safeCount / 1_000).toFixed(1).replace(/\.0$/, "");
-    return locale === "ro" ? `${val.replace(".", ",")}K` : `${val}K`;
-  }
-  return String(safeCount);
+  const safeCount = Number.isFinite(count) ? Math.max(0, count) : 0;
+  return sharedFormatCompactCount(safeCount, locale);
 }
 
 export function formatDurationClock(totalSeconds: number): string {

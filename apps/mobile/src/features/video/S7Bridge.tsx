@@ -8,6 +8,14 @@ import {
   View
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import {
+  ENABLED_TIERS,
+  type AppNotification
+} from "../../../../../packages/shared/src/index.ts";
+import {
+  useAppState,
+  type AppStateContextValue
+} from "../../state/AppStateContext";
 import type { Locale, ThemeMode, TicketJwtClaims } from "./contracts";
 import { VIDEO_COPY } from "./i18n";
 import { VIDEO_UI_GEOMETRY } from "./motion";
@@ -24,7 +32,12 @@ export interface AcasaBridgeState {
   readonly unreadNotifications: number;
   readonly isPublicAccount: boolean;
   readonly creatorHandle: string;
+  readonly userId: string;
   readonly ticketClaims: TicketJwtClaims | null;
+  readonly hasS7Provider: boolean;
+  readonly isJitSheetVisible: boolean;
+  readonly openJitTicketSheet: (actionContext?: string | null) => void;
+  readonly addNotification: (notification: AppNotification) => void;
   readonly linkTicketWithCode: (params: {
     readonly ticketCode: string;
     readonly dob: string;
@@ -33,9 +46,17 @@ export interface AcasaBridgeState {
   readonly incrementUnreadNotifications: () => void;
 }
 
-const DEFAULT_ENABLED_TIERS: readonly number[] = [1];
+const DEFAULT_ENABLED_TIERS: readonly number[] = ENABLED_TIERS;
 
 const AcasaBridgeContext = createContext<AcasaBridgeState | null>(null);
+
+function useOptionalS7State(): AppStateContextValue | null {
+  try {
+    return useAppState();
+  } catch {
+    return null;
+  }
+}
 
 export interface AcasaBridgeProviderProps {
   readonly children: React.ReactNode;
@@ -112,6 +133,12 @@ export function AcasaBridgeProvider({
     setUnreadNotifications((prev) => prev + 1);
   }, []);
 
+  const addNotification = useCallback((_notification: AppNotification) => {
+    setUnreadNotifications((prev) => prev + 1);
+  }, []);
+
+  const openJitTicketSheet = useCallback((_actionContext?: string | null) => {}, []);
+
   const value = useMemo<AcasaBridgeState>(
     () => ({
       enabledTiers: initialEnabledTiers,
@@ -120,7 +147,12 @@ export function AcasaBridgeProvider({
       unreadNotifications,
       isPublicAccount: initialIsPublicAccount,
       creatorHandle: initialCreatorHandle,
+      userId: "usr_stagebuddy_guest",
       ticketClaims,
+      hasS7Provider: false,
+      isJitSheetVisible: false,
+      openJitTicketSheet,
+      addNotification,
       linkTicketWithCode,
       incrementUnreadNotifications
     }),
@@ -132,6 +164,8 @@ export function AcasaBridgeProvider({
       initialIsPublicAccount,
       initialCreatorHandle,
       ticketClaims,
+      openJitTicketSheet,
+      addNotification,
       linkTicketWithCode,
       incrementUnreadNotifications
     ]
@@ -146,6 +180,7 @@ export function AcasaBridgeProvider({
 
 export function useAcasaAppState(): AcasaBridgeState {
   const ctx = useContext(AcasaBridgeContext);
+  const s7 = useOptionalS7State();
   const [fallbackUnread, setFallbackUnread] = useState(1);
   const [fallbackClaims, setFallbackClaims] = useState<TicketJwtClaims | null>(null);
 
@@ -176,8 +211,82 @@ export function useAcasaAppState(): AcasaBridgeState {
     []
   );
 
+  const s7Link = useCallback(
+    async (params: {
+      readonly ticketCode: string;
+      readonly dob: string;
+      readonly parentalConsentToken?: string;
+    }): Promise<{ readonly ok: boolean; readonly error?: string }> => {
+      if (!s7) {
+        return fallbackLink(params);
+      }
+      const result = await s7.linkTicket({
+        ticket_code: params.ticketCode,
+        dob: params.dob,
+        parental_consent_token: params.parentalConsentToken
+      });
+      if (result.ok) {
+        return { ok: true };
+      }
+      return { ok: false, error: result.error };
+    },
+    [fallbackLink, s7]
+  );
+
+  const s7IncrementUnread = useCallback(() => {
+    if (!s7) {
+      setFallbackUnread((n) => n + 1);
+      return;
+    }
+    s7.addNotification({
+      id: `notif_video_milestone_${Date.now()}`,
+      user_id: s7.userProfile.user_id,
+      category: "video",
+      title_i18n: {
+        ro: "Clipul tău a trecut de 10K vizualizări",
+        en: "Your clip passed 10K views"
+      },
+      body_i18n: {
+        ro: "Felicitări! Continuă tot așa",
+        en: "Congrats! Keep it going"
+      },
+      icon_type: "video",
+      accent_token: "brand.orchidText",
+      deep_link_path: "/",
+      required_tier: 1,
+      is_read: false,
+      created_at: new Date().toISOString()
+    });
+  }, [s7]);
+
+  const s7State = useMemo<AcasaBridgeState | null>(() => {
+    if (!s7) {
+      return null;
+    }
+    return {
+      enabledTiers: s7.enabledTiers,
+      locale: s7.locale,
+      themeMode: s7.themeMode,
+      unreadNotifications: s7.unreadNotificationCount,
+      isPublicAccount: s7.userSettings.is_public_account,
+      creatorHandle: s7.userProfile.handle,
+      userId: s7.userProfile.user_id,
+      ticketClaims: s7.isTicketLinked ? s7.ticketClaims : null,
+      hasS7Provider: true,
+      isJitSheetVisible: s7.jitSheetVisible,
+      openJitTicketSheet: s7.openJitTicketSheet,
+      addNotification: s7.addNotification,
+      linkTicketWithCode: s7Link,
+      incrementUnreadNotifications: s7IncrementUnread
+    };
+  }, [s7, s7IncrementUnread, s7Link]);
+
   if (ctx) {
     return ctx;
+  }
+
+  if (s7State) {
+    return s7State;
   }
 
   return {
@@ -187,7 +296,12 @@ export function useAcasaAppState(): AcasaBridgeState {
     unreadNotifications: fallbackUnread,
     isPublicAccount: false,
     creatorHandle: "@ioana.dance",
+    userId: "usr_stagebuddy_guest",
     ticketClaims: fallbackClaims,
+    hasS7Provider: false,
+    isJitSheetVisible: false,
+    openJitTicketSheet: () => {},
+    addNotification: () => setFallbackUnread((n) => n + 1),
     linkTicketWithCode: fallbackLink,
     incrementUnreadNotifications: () => setFallbackUnread((n) => n + 1)
   };
