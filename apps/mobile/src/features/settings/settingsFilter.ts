@@ -1,3 +1,9 @@
+import {
+  ENABLED_TIERS,
+  SETTING_REQUIRED_TIER,
+  isRequiredTierVisible,
+  t,
+} from "./sharedBridge.mjs";
 import type {
   DemoWalkTapState,
   Locale,
@@ -12,7 +18,7 @@ import type {
 export const APP_VERSION = "1.0.0";
 export const DEMO_WALK_TAP_THRESHOLD = 5;
 export const DEMO_WALK_TAP_WINDOW_MS = 2000;
-export const DEFAULT_ENABLED_TIERS: readonly number[] = [1];
+export const DEFAULT_ENABLED_TIERS: readonly number[] = ENABLED_TIERS;
 
 export const DEFAULT_USER_PROFILE: UserProfile = {
   user_id: "00000000-0000-4000-8000-000000000001",
@@ -44,9 +50,9 @@ export const SETTINGS_ROW_DEFINITIONS: readonly SettingsRowDefinition[] = [
     kind: "switch",
     settingKey: "notif_stages_concerts",
     icon: "mic",
-    required_tier: 3,
+    required_tier: SETTING_REQUIRED_TIER.notif_stages_concerts,
     label: {
-      ro: "Program scene și concerte",
+      ro: t("ro", "settings.notifStagesConcerts"),
       en: "Stage & concert schedule",
     },
   },
@@ -56,9 +62,9 @@ export const SETTINGS_ROW_DEFINITIONS: readonly SettingsRowDefinition[] = [
     kind: "switch",
     settingKey: "notif_brand_collabs",
     icon: "handshake",
-    required_tier: 6,
+    required_tier: SETTING_REQUIRED_TIER.notif_brand_collabs,
     label: {
-      ro: "Colaborări noi",
+      ro: t("ro", "settings.notifBrandCollabs"),
       en: "New brand collaborations",
     },
   },
@@ -68,10 +74,10 @@ export const SETTINGS_ROW_DEFINITIONS: readonly SettingsRowDefinition[] = [
     kind: "switch",
     settingKey: "notif_food_offers",
     icon: "utensils",
-    required_tier: 5,
+    required_tier: SETTING_REQUIRED_TIER.notif_food_offers,
     label: {
-      ro: "Oferte mâncare",
-      en: "Food offers",
+      ro: t("ro", "settings.notifFoodOffers"),
+      en: t("en", "settings.notifFoodOffers"),
     },
   },
   {
@@ -80,10 +86,10 @@ export const SETTINGS_ROW_DEFINITIONS: readonly SettingsRowDefinition[] = [
     kind: "picker",
     settingKey: "locale",
     icon: "globe",
-    required_tier: 0,
+    required_tier: SETTING_REQUIRED_TIER.locale,
     label: {
-      ro: "Limbă",
-      en: "Language",
+      ro: t("ro", "settings.language"),
+      en: t("en", "settings.language"),
     },
   },
   {
@@ -92,10 +98,10 @@ export const SETTINGS_ROW_DEFINITIONS: readonly SettingsRowDefinition[] = [
     kind: "picker",
     settingKey: "theme_mode",
     icon: "sun-moon",
-    required_tier: 0,
+    required_tier: SETTING_REQUIRED_TIER.theme_mode,
     label: {
-      ro: "Temă",
-      en: "Theme",
+      ro: t("ro", "settings.theme"),
+      en: t("en", "settings.theme"),
     },
   },
   {
@@ -104,9 +110,9 @@ export const SETTINGS_ROW_DEFINITIONS: readonly SettingsRowDefinition[] = [
     kind: "switch",
     settingKey: "share_location_on_map",
     icon: "map-pin",
-    required_tier: 2,
+    required_tier: SETTING_REQUIRED_TIER.share_location_on_map,
     label: {
-      ro: "Locația mea pe hartă",
+      ro: t("ro", "settings.shareLocation"),
       en: "My location on map",
     },
   },
@@ -116,10 +122,10 @@ export const SETTINGS_ROW_DEFINITIONS: readonly SettingsRowDefinition[] = [
     kind: "switch",
     settingKey: "is_public_account",
     icon: "lock",
-    required_tier: 1,
+    required_tier: SETTING_REQUIRED_TIER.is_public_account,
     label: {
-      ro: "Cont public",
-      en: "Public account",
+      ro: t("ro", "settings.publicAccount"),
+      en: t("en", "settings.publicAccount"),
     },
   },
   {
@@ -129,7 +135,7 @@ export const SETTINGS_ROW_DEFINITIONS: readonly SettingsRowDefinition[] = [
     icon: "help-circle",
     required_tier: 0,
     label: {
-      ro: "Ajutor și suport",
+      ro: t("ro", "settings.help"),
       en: "Help & support",
     },
   },
@@ -140,7 +146,7 @@ export const SETTINGS_ROW_DEFINITIONS: readonly SettingsRowDefinition[] = [
     icon: "shield",
     required_tier: 0,
     label: {
-      ro: "Termeni și confidențialitate",
+      ro: t("ro", "settings.terms"),
       en: "Terms & privacy",
     },
   },
@@ -150,16 +156,34 @@ const SECTION_ORDER: ReadonlyArray<{
   id: "notifications" | "general" | "support";
   title: { ro: string; en: string };
 }> = [
-  { id: "notifications", title: { ro: "NOTIFICĂRI", en: "NOTIFICATIONS" } },
-  { id: "general", title: { ro: "GENERAL", en: "GENERAL" } },
-  { id: "support", title: { ro: "SUPORT", en: "SUPPORT" } },
+  {
+    id: "notifications",
+    title: {
+      ro: t("ro", "settings.section.notifications"),
+      en: t("en", "settings.section.notifications"),
+    },
+  },
+  {
+    id: "general",
+    title: {
+      ro: t("ro", "settings.section.general"),
+      en: t("en", "settings.section.general"),
+    },
+  },
+  {
+    id: "support",
+    title: {
+      ro: t("ro", "settings.section.support"),
+      en: t("en", "settings.section.support"),
+    },
+  },
 ];
 
 const THEME_LABELS: Record<Locale, Record<ThemeMode, string>> = {
   ro: {
     light_plum: "Plum Editorial",
-    night_oled: "Mod Nocturn",
-    sunlight_hbm: "Mod Soare",
+    night_oled: t("ro", "theme.night_oled"),
+    sunlight_hbm: t("ro", "theme.sunlight_hbm"),
   },
   en: {
     light_plum: "Plum Editorial",
@@ -169,12 +193,12 @@ const THEME_LABELS: Record<Locale, Record<ThemeMode, string>> = {
 };
 
 const LANGUAGE_LABELS: Record<Locale, string> = {
-  ro: "Română",
-  en: "English",
+  ro: t("ro", "locale.ro"),
+  en: t("en", "locale.en"),
 };
 
 export function isTierEnabled(requiredTier: number, enabledTiers: readonly number[]): boolean {
-  return requiredTier === 0 || enabledTiers.includes(requiredTier);
+  return isRequiredTierVisible(requiredTier, enabledTiers);
 }
 
 export function getVisibleSettingsRows(
@@ -329,5 +353,5 @@ export function registerVersionTap(
 }
 
 export function formatVersionLabel(locale: Locale = "ro"): string {
-  return locale === "en" ? `Version ${APP_VERSION}` : `Versiunea ${APP_VERSION}`;
+  return t(locale, "settings.version", { version: APP_VERSION });
 }

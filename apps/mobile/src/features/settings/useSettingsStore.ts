@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { useAppState } from "../../state/AppStateContext";
 import {
   deleteAccountApi,
   getSharedSandboxStore,
@@ -8,7 +9,6 @@ import {
 } from "./api";
 import {
   createDemoWalkState,
-  DEFAULT_ENABLED_TIERS,
   registerVersionTap,
   validateProfileDraft,
 } from "./settingsFilter";
@@ -25,6 +25,9 @@ type StoreListener = () => void;
 const listeners = new Set<StoreListener>();
 let demoWalkState: DemoWalkTapState = createDemoWalkState(false);
 let isSignedOutState = false;
+let isDeletedState = false;
+let profileOverride: Pick<UserProfile, "display_name" | "handle" | "initials" | "updated_at"> | null =
+  null;
 
 function notifyListeners(): void {
   for (const listener of listeners) {
@@ -49,8 +52,9 @@ export interface UseSettingsStoreResult {
 }
 
 export function useSettingsStore(
-  enabledTiers: readonly number[] = DEFAULT_ENABLED_TIERS,
+  enabledTiersOverride?: readonly number[],
 ): UseSettingsStoreResult {
+  const appState = useAppState();
   const [, setRevision] = useState(0);
 
   useEffect(() => {
@@ -63,25 +67,54 @@ export function useSettingsStore(
     };
   }, []);
 
-  const store = getSharedSandboxStore();
+  const enabledTiers = enabledTiersOverride ?? appState.enabledTiers;
 
-  const updateSettings = useCallback(async (patch: UserSettingsPatch): Promise<void> => {
-    await patchUserSettingsApi(patch, { sandboxStore: getSharedSandboxStore() });
-    notifyListeners();
-  }, []);
+  const profile = useMemo<UserProfile>(
+    () => ({
+      user_id: appState.userProfile.user_id,
+      display_name: profileOverride?.display_name ?? appState.userProfile.display_name,
+      handle: profileOverride?.handle ?? appState.userProfile.handle,
+      avatar_url: appState.userProfile.avatar_url,
+      initials: profileOverride?.initials ?? appState.userProfile.initials,
+      avatar_color: appState.userProfile.avatar_color_token,
+      updated_at: profileOverride?.updated_at ?? appState.userSettings.updated_at,
+    }),
+    [appState.userProfile, appState.userSettings.updated_at],
+  );
+
+  const notifications = useMemo<NotificationItem[]>(
+    () => (isDeletedState ? [] : [...appState.notifications]),
+    [appState.notifications],
+  );
+
+  const updateSettings = useCallback(
+    async (patch: UserSettingsPatch): Promise<void> => {
+      appState.updateUserSettings(patch);
+      await patchUserSettingsApi(patch, { sandboxStore: getSharedSandboxStore() });
+      notifyListeners();
+    },
+    [appState],
+  );
 
   const updateProfile = useCallback((displayName: string, handle: string): boolean => {
     const result = validateProfileDraft(displayName, handle);
     if (!result.ok) {
       return false;
     }
+    const updatedAt = new Date().toISOString();
+    profileOverride = {
+      display_name: result.display_name,
+      handle: result.handle,
+      initials: result.initials,
+      updated_at: updatedAt,
+    };
     const current = getSharedSandboxStore();
     current.profile = {
       ...current.profile,
       display_name: result.display_name,
       handle: result.handle,
       initials: result.initials,
-      updated_at: new Date().toISOString(),
+      updated_at: updatedAt,
     };
     notifyListeners();
     return true;
@@ -89,25 +122,36 @@ export function useSettingsStore(
 
   const markNotificationsRead = useCallback(
     async (payload: { notification_ids?: string[]; all?: boolean }): Promise<number> => {
+      appState.markNotificationsRead(payload);
       const response = await markNotificationsReadApi(payload, {
         sandboxStore: getSharedSandboxStore(),
       });
       notifyListeners();
       return response.updated_count;
     },
-    [],
+    [appState],
   );
 
   const signOut = useCallback((): void => {
+    appState.clearTicketClaims();
     isSignedOutState = true;
     notifyListeners();
-  }, []);
+  }, [appState]);
 
   const deleteAccount = useCallback(async (): Promise<void> => {
     await deleteAccountApi({ sandboxStore: getSharedSandboxStore() });
+    appState.clearTicketClaims();
+    appState.updateUserSettings({
+      share_location_on_map: false,
+      is_public_account: false,
+      expo_push_token: null,
+    });
+    appState.markNotificationsRead({ all: true });
+    profileOverride = null;
+    isDeletedState = true;
     isSignedOutState = true;
     notifyListeners();
-  }, []);
+  }, [appState]);
 
   const tapVersion = useCallback(
     (nowMs: number = Date.now()): boolean => {
@@ -120,13 +164,13 @@ export function useSettingsStore(
   );
 
   return {
-    profile: store.profile,
-    settings: store.settings,
-    notifications: store.notifications,
+    profile,
+    settings: appState.userSettings,
+    notifications,
     enabledTiers,
     demoWalkEnabled: demoWalkState.demoWalkEnabled,
     isSignedOut: isSignedOutState,
-    isDeleted: store.deletedAt !== null,
+    isDeleted: isDeletedState || getSharedSandboxStore().deletedAt !== null,
     updateSettings,
     updateProfile,
     markNotificationsRead,

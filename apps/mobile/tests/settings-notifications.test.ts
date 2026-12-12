@@ -38,6 +38,14 @@ import {
   validateProfileDraft,
 } from "../src/features/settings/settingsFilter.ts";
 import {
+  DEFAULT_THEME_MODE as SHARED_DEFAULT_THEME_MODE,
+  ENABLED_TIERS as SHARED_ENABLED_TIERS,
+  NOTIFICATION_CATEGORY_TIER as SHARED_NOTIFICATION_CATEGORY_TIER,
+  SETTING_REQUIRED_TIER as SHARED_SETTING_REQUIRED_TIER,
+  THEMES as SHARED_THEMES,
+  getThemeTokens as sharedGetThemeTokens,
+} from "../../../packages/shared/src/index.ts";
+import {
   DEFAULT_THEME_MODE,
   getDerivedModalSurfaces,
   getThemeTokens,
@@ -321,6 +329,8 @@ test("Static invariants: zero raw hex, zero className, zero cedillas, zero depre
     path.join(MOBILE_ROOT, "src", "features", "settings", "notificationsFilter.ts"),
     path.join(MOBILE_ROOT, "src", "features", "settings", "api.ts"),
     path.join(MOBILE_ROOT, "src", "features", "settings", "Icons.tsx"),
+    path.join(MOBILE_ROOT, "src", "features", "settings", "sharedBridge.mjs"),
+    path.join(MOBILE_ROOT, "src", "features", "settings", "sharedBridge.d.ts"),
     path.join(MOBILE_ROOT, "src", "features", "settings", "useSettingsStore.ts"),
     path.join(MOBILE_ROOT, "src", "features", "settings", "index.ts"),
     path.join(MOBILE_ROOT, "tests", "settings-notifications.test.ts"),
@@ -360,4 +370,26 @@ test("Static invariants: zero raw hex, zero className, zero cedillas, zero depre
   assert.equal(getCopy("ro").settingsTitle, "Setări");
   assert.equal(getCopy("en").settingsTitle, "Settings");
   assert.ok(SETTINGS_NOTIFICATIONS_I18N.ro.markAllRead.includes("Marchează"));
+});
+
+test("Shared contracts and S7 AppStateContext are wired cleanly", () => {
+  assert.equal(DEFAULT_THEME_MODE, SHARED_DEFAULT_THEME_MODE);
+  assert.equal(THEME_TOKENS, SHARED_THEMES);
+  assert.equal(getThemeTokens("night_oled"), sharedGetThemeTokens("night_oled"));
+  assert.equal(DEFAULT_ENABLED_TIERS, SHARED_ENABLED_TIERS);
+
+  const stageRow = getVisibleSettingsRows([1, 2, 3, 4, 5, 6]).find(
+    (r) => r.id === "notif_stages_concerts",
+  );
+  assert.equal(stageRow?.required_tier, SHARED_SETTING_REQUIRED_TIER.notif_stages_concerts);
+
+  const foodChip = getVisibleNotificationChips([1, 5]).find((c) => c.id === "food");
+  assert.equal(foodChip?.required_tier, SHARED_NOTIFICATION_CATEGORY_TIER.food);
+
+  const storeSource = fs.readFileSync(
+    path.join(MOBILE_ROOT, "src", "features", "settings", "useSettingsStore.ts"),
+    "utf8",
+  );
+  assert.ok(storeSource.includes('from "../../state/AppStateContext"'));
+  assert.ok(storeSource.includes("useAppState()"));
 });

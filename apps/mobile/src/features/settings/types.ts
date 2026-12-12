@@ -1,112 +1,28 @@
-export type Locale = "ro" | "en";
+import type {
+  AppNotification,
+  I18nText,
+  Locale,
+  NotificationCategory,
+  Profile,
+  ThemeMode,
+  ThemeTokens,
+  UserSettings,
+  UserSettingsPatch,
+} from "./sharedBridge.mjs";
 
-export type ThemeMode = "light_plum" | "night_oled" | "sunlight_hbm";
-
-export type NotificationCategory =
-  | "stage"
-  | "collab"
-  | "food"
-  | "leaderboard"
-  | "video"
-  | "safety";
+export type {
+  Locale,
+  NotificationCategory,
+  ThemeMode,
+  ThemeTokens,
+  UserSettings,
+  UserSettingsPatch,
+  I18nText as LocalizedText,
+  AppNotification as NotificationItem,
+  Profile as UserProfile,
+};
 
 export type NotificationFilterChipId = "all" | "stage" | "collab" | "food";
-
-export interface ThemeTokens {
-  mode: ThemeMode;
-  bg: {
-    canvas: string;
-    feedCanvasStart: string;
-    feedCanvasEnd: string;
-    surface: string;
-    sunken: string;
-  };
-  brand: {
-    plum: string;
-    navy: string;
-    orchidStart: string;
-    orchidEnd: string;
-    dockEnd: string;
-    orchidSoft: string;
-    orchidText: string;
-  };
-  border: {
-    hairline: string;
-    input: string;
-  };
-  text: {
-    primary: string;
-    secondary: string;
-    muted: string;
-  };
-  accent: {
-    coral: string;
-    gold: string;
-    silver: string;
-    bronze: string;
-  };
-  status: {
-    positive: string;
-    negative: string;
-    warning: string;
-  };
-}
-
-export interface UserProfile {
-  user_id: string;
-  display_name: string;
-  handle: string;
-  avatar_url: string | null;
-  initials: string;
-  avatar_color: string;
-  updated_at: string;
-}
-
-export interface UserSettings {
-  user_id: string;
-  notif_stages_concerts: boolean;
-  notif_brand_collabs: boolean;
-  notif_food_offers: boolean;
-  locale: Locale;
-  share_location_on_map: boolean;
-  is_public_account: boolean;
-  theme_mode: ThemeMode;
-  expo_push_token: string | null;
-  updated_at: string;
-}
-
-export type UserSettingsPatch = Partial<
-  Pick<
-    UserSettings,
-    | "notif_stages_concerts"
-    | "notif_brand_collabs"
-    | "notif_food_offers"
-    | "locale"
-    | "share_location_on_map"
-    | "is_public_account"
-    | "theme_mode"
-    | "expo_push_token"
-  >
->;
-
-export interface LocalizedText {
-  ro: string;
-  en: string;
-}
-
-export interface NotificationItem {
-  id: string;
-  user_id: string;
-  category: NotificationCategory;
-  title_i18n: LocalizedText;
-  body_i18n: LocalizedText;
-  icon_type: string;
-  accent_token: string;
-  deep_link_path: string;
-  required_tier: number;
-  is_read: boolean;
-  created_at: string;
-}
 
 export type SettingsToggleKey =
   | "notif_stages_concerts"
@@ -135,7 +51,7 @@ export interface SettingsRowDefinition {
   settingKey?: SettingsToggleKey | "locale" | "theme_mode";
   icon: SettingsIconName;
   required_tier: number;
-  label: LocalizedText;
+  label: I18nText;
 }
 
 export interface SettingsSectionView {
@@ -163,7 +79,7 @@ export interface NotificationFilterChip {
 export type NotificationSectionGroupId = "today" | "earlier";
 
 export interface NotificationRowView {
-  item: NotificationItem;
+  item: AppNotification;
   title: string;
   body: string;
   timestampLabel: string;
@@ -191,8 +107,8 @@ export interface SettingsApiAdapterOptions {
 }
 
 export interface SandboxSettingsStore {
-  profile: UserProfile;
+  profile: Profile;
   settings: UserSettings;
-  notifications: NotificationItem[];
+  notifications: AppNotification[];
   deletedAt: string | null;
 }

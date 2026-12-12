@@ -1,3 +1,9 @@
+import {
+  NOTIFICATION_CATEGORY_TIER,
+  getRouteTier,
+  isRequiredTierVisible,
+  t,
+} from "./sharedBridge.mjs";
 import type {
   Locale,
   LocalizedText,
@@ -21,47 +27,42 @@ export const NOTIFICATION_CHIP_DEFINITIONS: readonly NotificationChipDefinition[
     id: "all",
     category: null,
     required_tier: 0,
-    label: { ro: "Toate", en: "All" },
+    label: {
+      ro: t("ro", "notifications.chip.all"),
+      en: t("en", "notifications.chip.all"),
+    },
   },
   {
     id: "stage",
     category: "stage",
-    required_tier: 3,
-    label: { ro: "Scene", en: "Stages" },
+    required_tier: NOTIFICATION_CATEGORY_TIER.stage,
+    label: {
+      ro: t("ro", "notifications.chip.stage"),
+      en: t("en", "notifications.chip.stage"),
+    },
   },
   {
     id: "collab",
     category: "collab",
-    required_tier: 6,
-    label: { ro: "Colaborări", en: "Collabs" },
+    required_tier: NOTIFICATION_CATEGORY_TIER.collab,
+    label: {
+      ro: t("ro", "notifications.chip.collab"),
+      en: t("en", "notifications.chip.collab"),
+    },
   },
   {
     id: "food",
     category: "food",
-    required_tier: 5,
-    label: { ro: "Mâncare", en: "Food" },
+    required_tier: NOTIFICATION_CATEGORY_TIER.food,
+    label: {
+      ro: t("ro", "notifications.chip.food"),
+      en: t("en", "notifications.chip.food"),
+    },
   },
 ];
 
-const ROUTE_REQUIRED_TIERS: ReadonlyArray<{ prefix: string; tier: number }> = [
-  { prefix: "/map", tier: 2 },
-  { prefix: "/(tabs)/map", tier: 2 },
-  { prefix: "/friends", tier: 2 },
-  { prefix: "/stage", tier: 3 },
-  { prefix: "/(tabs)/stage", tier: 3 },
-  { prefix: "/ranks", tier: 4 },
-  { prefix: "/(tabs)/ranks", tier: 4 },
-  { prefix: "/food", tier: 5 },
-  { prefix: "/(tabs)/food", tier: 5 },
-  { prefix: "/vendor-scan", tier: 5 },
-  { prefix: "/partners", tier: 6 },
-  { prefix: "/(tabs)/partners", tier: 6 },
-  { prefix: "/create", tier: 1 },
-  { prefix: "/(tabs)", tier: 1 },
-];
-
 function isTierAllowed(requiredTier: number, enabledTiers: readonly number[]): boolean {
-  return requiredTier === 0 || enabledTiers.includes(requiredTier);
+  return isRequiredTierVisible(requiredTier, enabledTiers);
 }
 
 export function getVisibleNotificationChips(
@@ -127,14 +128,14 @@ export function formatNotificationTimestamp(
   const createdMs = Date.parse(createdAtIso);
   const refMs = referenceDate.getTime();
   if (Number.isNaN(createdMs)) {
-    return locale === "en" ? "now" : "acum";
+    return t(locale, "notifications.now");
   }
 
   const diffMs = Math.max(0, refMs - createdMs);
   const diffMins = Math.floor(diffMs / 60000);
 
   if (diffMins < 2) {
-    return locale === "en" ? "now" : "acum";
+    return t(locale, "notifications.now");
   }
   if (diffMins < 60) {
     return `${diffMins} min`;
@@ -159,7 +160,7 @@ export function formatNotificationTimestamp(
   const calendarDays = Math.round((dayStartRef - dayStartCreated) / 86400000);
 
   if (calendarDays <= 1) {
-    return locale === "en" ? "Yesterday" : "Ieri";
+    return t(locale, "notifications.yesterday");
   }
   if (calendarDays < 7) {
     return locale === "en" ? `${calendarDays}d` : `${calendarDays} zile`;
@@ -203,14 +204,14 @@ export function groupNotificationsByRecency(
   if (todayItems.length > 0) {
     groups.push({
       id: "today",
-      title: locale === "en" ? "TODAY" : "AZI",
+      title: t(locale, "notifications.today"),
       items: todayItems,
     });
   }
   if (earlierItems.length > 0) {
     groups.push({
       id: "earlier",
-      title: locale === "en" ? "EARLIER" : "MAI DEVREME",
+      title: t(locale, "notifications.earlier"),
       items: earlierItems,
     });
   }
@@ -245,10 +246,12 @@ export function normalizeDeepLinkPath(rawPath: string): string {
 
 export function getRequiredTierForPath(rawPath: string): number {
   const normalized = normalizeDeepLinkPath(rawPath);
-  for (const entry of ROUTE_REQUIRED_TIERS) {
-    if (normalized === entry.prefix || normalized.startsWith(`${entry.prefix}/`)) {
-      return entry.tier;
-    }
+  const sharedTier = getRouteTier(normalized);
+  if (sharedTier !== null) {
+    return sharedTier;
+  }
+  if (normalized === "/create" || normalized.startsWith("/create/") || normalized === "/(tabs)" || normalized.startsWith("/(tabs)/")) {
+    return 1;
   }
   return 0;
 }
