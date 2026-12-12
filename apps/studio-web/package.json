@@ -1,0 +1,25 @@
+{
+  "name": "@stagebuddy/studio-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "StageBuddy WBT & Artist Manager Swipe Deck (/studio) and Read-Only Live Judge Mirror (/demo)",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"tests/*.test.*\""
+  },
+  "dependencies": {
+    "next": "^16.0.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^5.9.3"
+  }
+}
