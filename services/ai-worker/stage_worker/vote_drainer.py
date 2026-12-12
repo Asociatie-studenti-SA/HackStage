@@ -77,7 +77,7 @@ def urllib_transport(request: HttpRequest) -> Any:
             raw = response.read().decode("utf-8")
             return json.loads(raw) if raw else {}
     except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
-        raise RuntimeError(f"Vote drainer transport failed for {request.url}: {exc}") from exc
+        raise RuntimeError(f"Vote drainer transport failed for {request.url.split('?', 1)[0]}: {exc}") from exc
 
 
 @dataclass(frozen=True)

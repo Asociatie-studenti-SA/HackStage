@@ -3,9 +3,13 @@ import { AppState, Pressable, StyleSheet, Text, TextInput, View } from "react-na
 import { useFocusEffect } from "expo-router";
 import {
   Camera,
+  isScannedCode,
   useCameraDevice,
   useCameraPermission,
-  useCodeScanner,
+  useObjectOutput,
+  usePreviewOutput,
+  type ScannedObject,
+  type ScannedObjectType,
 } from "react-native-vision-camera";
 import { openKdsNonceStore, triggerKdsFloodFeedback } from "./expoAdapters";
 import {
@@ -110,23 +114,25 @@ export function VendorScanScreen({
 
   const camera = buildKdsCameraConfig({ screenFocused: focused, appForeground: foreground, torchOn });
 
-  const codeScanner = useCodeScanner({
-    codeTypes: [...camera.codeTypes] as never,
-    onCodeScanned: (codes: readonly { readonly value?: string }[]) => {
-      const value = codes[0]?.value;
-      if (!value) return;
-      const outcome = controller.handleScan(value, Date.now());
-      if (outcome.kind === "FLOOD") showFlood(outcome.flood);
-    },
+  const objectTypes = useMemo<ScannedObjectType[]>(
+    () => camera.codeTypes.map((codeType) => (codeType === "qr-code" ? "qr" : codeType)),
+    [camera.codeTypes],
+  );
+  const previewOutput = usePreviewOutput();
+  const objectOutput = useObjectOutput({
+    types: objectTypes,
+    onObjectsScanned: useCallback(
+      (objects: ScannedObject[]) => {
+        for (const obj of objects) {
+          if (!isScannedCode(obj) || !obj.value) continue;
+          const outcome = controller.handleScan(obj.value, Date.now());
+          if (outcome.kind === "FLOOD") showFlood(outcome.flood);
+          break;
+        }
+      },
+      [controller, showFlood],
+    ),
   });
-
-  const cameraProps = {
-    device,
-    isActive: camera.isActive && hasPermission && !!device,
-    codeScanner,
-    torch: camera.torch,
-    resolution: camera.resolution,
-  } as unknown as React.ComponentProps<typeof Camera>;
 
   const submitManual = () => {
     const n = Number.parseInt(manualText.replace(/\D/g, ""), 10);
@@ -143,7 +149,13 @@ export function VendorScanScreen({
   return (
     <View style={styles.root} accessibilityLabel={copy.screenTitle}>
       {device && hasPermission ? (
-        <Camera style={StyleSheet.absoluteFill} {...cameraProps} />
+        <Camera
+          style={StyleSheet.absoluteFill}
+          device={device}
+          isActive={camera.isActive && hasPermission && !!device}
+          outputs={[previewOutput, objectOutput]}
+          torchMode={camera.torch}
+        />
       ) : (
         <View style={styles.cameraFallback}>
           <Text style={styles.hint}>{copy.cameraDenied}</Text>
@@ -241,7 +253,7 @@ export function VendorScanScreen({
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: palette.canvas },
   cameraFallback: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: palette.canvas,
@@ -312,7 +324,7 @@ const styles = StyleSheet.create({
   },
   hint: { color: palette.canvasInk, fontSize: 17, fontWeight: "600", textAlign: "center" },
   flood: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: KDS_GEOMETRY.headerPaddingPt * 2,

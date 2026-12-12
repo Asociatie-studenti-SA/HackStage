@@ -348,6 +348,8 @@ class TriageBriefTest(unittest.TestCase):
         )
 
         self.assertEqual(len(captured_requests), 1)
+        self.assertNotIn("key=", captured_requests[0].url)
+        self.assertEqual(captured_requests[0].headers.get("x-goog-api-key"), "test-gemini-key")
         sent_payload = captured_requests[0].body.decode("utf-8")
         for leaked in (
             "ion.popescu@gmail.com",

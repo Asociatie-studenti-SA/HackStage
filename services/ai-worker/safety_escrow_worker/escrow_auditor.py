@@ -111,7 +111,7 @@ def urllib_transport(request: HttpRequest) -> Any:
             raw = response.read().decode("utf-8")
             return json.loads(raw) if raw else {}
     except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
-        raise RuntimeError(f"Escrow auditor transport failed for {request.url}: {exc}") from exc
+        raise RuntimeError(f"Escrow auditor transport failed for {request.url.split('?', 1)[0]}: {exc}") from exc
 
 
 @dataclass(frozen=True)
@@ -470,7 +470,7 @@ class EscrowAuditor:
     ) -> tuple[list[str] | None, list[str]]:
         url = (
             f"https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{self._vision_model}:generateContent?key={self._api_key}"
+            f"{self._vision_model}:generateContent"
         )
         prompt = (
             "Inspect these campaign keyframes and return JSON "
@@ -482,7 +482,7 @@ class EscrowAuditor:
         req = HttpRequest(
             method="POST",
             url=url,
-            headers={"Content-Type": "application/json"},
+            headers={"Content-Type": "application/json", "x-goog-api-key": self._api_key},
             body=body,
         )
         try:

@@ -132,14 +132,14 @@ export function rankCampaignForCreator(input: RankInput): RankResult {
   const isAdult = input.viewerAgeTier === "18_PLUS_VERIFIED";
   const unlockDeltaFollowers = Math.max(0, input.requirements.minFollowers - input.stats.followers);
 
-  // 1. Age gate: minors (or any alcohol campaign reaching a minor) get only Tier 3 micro-perks.
-  if (!isAdult || (input.isAlcohol === true && !isAdult)) {
+  // 1. Age gate: minors get only Tier 3 micro-perks (this also covers every alcohol campaign).
+  if (!isAdult) {
     return buildMicroPerks(antiFake, unlockDeltaFollowers);
   }
 
   // 2. Anti-fake failure or sub-1k audience -> Tier 3 locked.
   if (!antiFake.passed || input.stats.followers < FOLLOWER_SOFT_FLOOR) {
-    const ratio = FOLLOWER_SOFT_FLOOR === 0 ? 0 : input.stats.followers / FOLLOWER_SOFT_FLOOR;
+    const ratio = input.stats.followers / FOLLOWER_SOFT_FLOOR;
     const fitFraction = Math.min(Math.max(ratio, 0), 0.999_999);
     return {
       tier: "TIER_3_LOCKED",

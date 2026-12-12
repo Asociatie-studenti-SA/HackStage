@@ -683,7 +683,7 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   previewMedia: {
-    ...StyleSheet.absoluteFillObject
+    ...StyleSheet.absoluteFill
   },
   trendPill: {
     position: "absolute",

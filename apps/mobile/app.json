@@ -10,16 +10,26 @@
     "runtimeVersion": {
       "policy": "appVersion"
     },
+    "icon": "./assets/icon.png",
     "splash": {
+      "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
       "backgroundColor": "#4A2552"
     },
     "ios": {
       "bundleIdentifier": "ro.stagebuddy.app",
-      "supportsTablet": false
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSCameraUsageDescription": "StageBuddy are nevoie de cameră pentru a filma și a scana coduri QR.",
+        "NSMicrophoneUsageDescription": "StageBuddy are nevoie de microfon pentru sunetul clipurilor."
+      }
     },
     "android": {
       "package": "ro.stagebuddy.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#4A2552"
+      },
       "permissions": [
         "CAMERA",
         "RECORD_AUDIO",
@@ -50,16 +60,13 @@
         }
       ],
       "expo-notifications",
-      [
-        "react-native-vision-camera",
-        {
-          "cameraPermissionText": "StageBuddy are nevoie de cameră pentru a filma și a scana coduri QR.",
-          "enableMicrophonePermission": true,
-          "microphonePermissionText": "StageBuddy are nevoie de microfon pentru sunetul clipurilor."
-        }
-      ],
       "@maplibre/maplibre-react-native",
-      "@stripe/stripe-react-native"
+      [
+        "@stripe/stripe-react-native",
+        {
+          "merchantIdentifier": "merchant.ro.stagebuddy.app"
+        }
+      ]
     ]
   }
 }

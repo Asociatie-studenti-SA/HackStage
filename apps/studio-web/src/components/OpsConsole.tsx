@@ -24,12 +24,15 @@ import {
   type OpsVenuePoi,
   type PoiCategory,
 } from "../lib/opsStore.ts";
-import { getThemeTokens, themeTokensToCssVars, type ThemeMode } from "../lib/tokens.ts";
-import type { AppRole, Locale } from "../lib/types.ts";
+import { getThemeTokens, themeTokensToCssVars } from "../lib/tokens.ts";
+import type { AppRole } from "../lib/types.ts";
+import { useStudioPreferences } from "./StudioPreferencesContext.tsx";
 
 export interface OpsConsoleProps {
   readonly initialState: OpsConsoleState;
   readonly initialRole: AppRole;
+  /** Demo role switcher is only enabled in sandbox mode. */
+  readonly roleSwitcherEnabled?: boolean;
 }
 
 type OpsTab = "all" | "venue" | "safety" | "escrow";
@@ -83,11 +86,14 @@ function statusPillStyle(status: FoodSafetyStallAlert["status"] | EscrowAuditEnt
   };
 }
 
-export function OpsConsole({ initialState, initialRole }: OpsConsoleProps) {
+export function OpsConsole({
+  initialState,
+  initialRole,
+  roleSwitcherEnabled = true,
+}: OpsConsoleProps) {
   const [opsState, setOpsState] = useState<OpsConsoleState>(initialState);
   const [actorRole, setActorRole] = useState<AppRole>(initialRole);
-  const [locale, setLocale] = useState<Locale>("ro");
-  const [themeMode, setThemeMode] = useState<ThemeMode>("light_plum");
+  const { locale, setLocale, themeMode, setThemeMode, hydrated } = useStudioPreferences();
   const [activeTab, setActiveTab] = useState<OpsTab>("all");
 
   // Venue inspector state
@@ -279,8 +285,8 @@ export function OpsConsole({ initialState, initialRole }: OpsConsoleProps) {
   return (
     <div
       className="studio-shell"
-      style={cssVars as CSSProperties}
-      data-theme-mode={themeMode}
+      style={hydrated ? (cssVars as CSSProperties) : undefined}
+      data-theme-mode={hydrated ? themeMode : undefined}
       data-locale={locale}
     >
       <header className="studio-topbar">
@@ -315,6 +321,7 @@ export function OpsConsole({ initialState, initialRole }: OpsConsoleProps) {
               <button
                 type="button"
                 className={`pill-segment-btn ${locale === "ro" ? "active" : ""}`}
+                aria-pressed={locale === "ro"}
                 onClick={() => setLocale("ro")}
               >
                 RO
@@ -322,6 +329,7 @@ export function OpsConsole({ initialState, initialRole }: OpsConsoleProps) {
               <button
                 type="button"
                 className={`pill-segment-btn ${locale === "en" ? "active" : ""}`}
+                aria-pressed={locale === "en"}
                 onClick={() => setLocale("en")}
               >
                 EN
@@ -332,6 +340,7 @@ export function OpsConsole({ initialState, initialRole }: OpsConsoleProps) {
               <button
                 type="button"
                 className={`pill-segment-btn ${themeMode === "light_plum" ? "active" : ""}`}
+                aria-pressed={themeMode === "light_plum"}
                 onClick={() => setThemeMode("light_plum")}
               >
                 {copy.themeLight}
@@ -339,6 +348,7 @@ export function OpsConsole({ initialState, initialRole }: OpsConsoleProps) {
               <button
                 type="button"
                 className={`pill-segment-btn ${themeMode === "night_oled" ? "active" : ""}`}
+                aria-pressed={themeMode === "night_oled"}
                 onClick={() => setThemeMode("night_oled")}
               >
                 {copy.themeNight}
@@ -346,6 +356,7 @@ export function OpsConsole({ initialState, initialRole }: OpsConsoleProps) {
               <button
                 type="button"
                 className={`pill-segment-btn ${themeMode === "sunlight_hbm" ? "active" : ""}`}
+                aria-pressed={themeMode === "sunlight_hbm"}
                 onClick={() => setThemeMode("sunlight_hbm")}
               >
                 {copy.themeSunlight}
@@ -385,7 +396,11 @@ export function OpsConsole({ initialState, initialRole }: OpsConsoleProps) {
                   key={roleVal}
                   type="button"
                   className={`pill-segment-btn ${actorRole === roleVal ? "active" : ""}`}
-                  onClick={() => setActorRole(roleVal)}
+                  aria-pressed={actorRole === roleVal}
+                  disabled={!roleSwitcherEnabled && actorRole !== roleVal}
+                  onClick={() => {
+                    if (roleSwitcherEnabled) setActorRole(roleVal);
+                  }}
                 >
                   {roleLabel}
                 </button>

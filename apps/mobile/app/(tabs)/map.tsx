@@ -38,9 +38,8 @@ import {
   DEFAULT_LOCALE,
   DEFAULT_THEME_MODE,
   getRouteGuardRedirect,
-  type Locale,
-  type ThemeMode,
 } from "../../src/features/map/sharedBridge.mjs";
+import type { Locale, ThemeMode } from "../../../../packages/shared/src/index.ts";
 
 /**
  * Tab Hartă (Pages 5–7). Renders the strict 8-layer Z-Order with Z-5 safety
@@ -298,10 +297,10 @@ function createStyles(colors: MapLayerColors) {
       backgroundColor: colors.ground,
     },
     mapCanvas: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
     },
     layer: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
     },
     basemap: {
       flex: 1,

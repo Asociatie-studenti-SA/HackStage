@@ -11,13 +11,15 @@
  *     integer-bani double-entry wristband ledger.
  */
 
+import type { AgeTier } from "../contracts/model.ts";
+
 export const VAT_RATES = [11, 21] as const;
 export type VatRate = (typeof VAT_RATES)[number];
 
 export const VAT_RATE_FOOD_WATER: VatRate = 11;
 export const VAT_RATE_ALCOHOL_ENERGY_SODA: VatRate = 21;
 
-export type AgeTier = "18_PLUS_VERIFIED" | "MINOR_OR_UNVERIFIED";
+export type { AgeTier };
 export type PaymentRail = "card" | "wristband";
 
 /** Legea 317/2024: paperless fiscal receipt default OFF. */

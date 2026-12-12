@@ -633,11 +633,11 @@ const styles = StyleSheet.create({
     overflow: "hidden"
   },
   posterLayer: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     opacity: 0.28
   },
   centerTapZone: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: "center",
     justifyContent: "center"
   },
@@ -655,7 +655,7 @@ const styles = StyleSheet.create({
     bottom: 0
   },
   overlayFooter: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     justifyContent: "flex-end",
     paddingHorizontal: 18
   },

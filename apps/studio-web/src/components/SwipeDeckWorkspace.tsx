@@ -27,10 +27,11 @@ import {
   type EligibilityRejectionReason,
 } from "../lib/swipeEngine.ts";
 import type { StudioQueueSnapshot } from "../lib/studioApi.ts";
-import { getThemeTokens, type ThemeMode } from "../lib/tokens.ts";
-import type { AppRole, Locale, StudioRole, SwipeDirection } from "../lib/types.ts";
+import { getThemeTokens } from "../lib/tokens.ts";
+import type { AppRole, StudioRole, SwipeDirection } from "../lib/types.ts";
 import { StudioChrome } from "./StudioChrome.tsx";
 import { DashboardProgressBar } from "./DashboardProgressBar.tsx";
+import { useStudioPreferences } from "./StudioPreferencesContext.tsx";
 
 export interface SwipeDeckWorkspaceProps {
   readonly initialSnapshot: StudioQueueSnapshot;
@@ -61,8 +62,7 @@ export function SwipeDeckWorkspace({
 }: SwipeDeckWorkspaceProps) {
   const [snapshot, setSnapshot] = useState<StudioQueueSnapshot>(initialSnapshot);
   const [actorRole, setActorRole] = useState<AppRole>(initialRole);
-  const [locale, setLocale] = useState<Locale>("ro");
-  const [themeMode, setThemeMode] = useState<ThemeMode>("light_plum");
+  const { locale, setLocale, themeMode, setThemeMode } = useStudioPreferences();
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>("approved");
   const [selectedTrendId, setSelectedTrendId] = useState<string>("");
   const [busy, setBusy] = useState(false);

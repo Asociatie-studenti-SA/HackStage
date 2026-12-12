@@ -4,6 +4,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
 
+import { GET as getOpsApi } from "../app/api/ops/route.ts";
 import { COSTINESTI_BUNDLE } from "../../../packages/shared/src/map/venueData.ts";
 import { containsTurkishCedilla } from "../src/lib/i18n.ts";
 import {
@@ -291,5 +292,98 @@ describe("Ops Console RO/EN parity & static invariants", () => {
     const pageSource = readFileSync(join(STUDIO_ROOT, "app", "ops", "page.tsx"), "utf8");
     assert.match(pageSource, /OpsConsole/);
     assert.match(pageSource, /loadOpsConsoleState/);
+  });
+
+  it("queries live Supabase + AI worker endpoints when configured and falls back cleanly on network errors", async () => {
+    resetOpsSandboxStore();
+    const requestedUrls: string[] = [];
+
+    const liveState = await loadOpsConsoleState({
+      env: {
+        SUPABASE_URL: "https://demo.supabase.co",
+        SUPABASE_SERVICE_ROLE_KEY: "service-role-test",
+        AI_WORKER_URL: "https://worker.modal.invalid",
+      },
+      fetchImpl: async (input) => {
+        const url = typeof input === "string" ? input : input.toString();
+        requestedUrls.push(url);
+        if (url.includes("/rest/v1/stall_outbreak_alerts")) {
+          return Response.json([
+            {
+              id: "alert-live-1",
+              vendor_id: "vendor-live-grill",
+              vendor_name: "Live Grill",
+              severity: "RED",
+              alert_state: "PENDING_OPS_CONFIRMATION",
+              distinct_reporters: 4,
+              completed_orders: 40,
+              signal_a_binomial: true,
+              signal_b_cusum: true,
+              signal_c_fisher: false,
+            },
+          ]);
+        }
+        if (url.includes("/rest/v1/food_safety_reports")) {
+          return Response.json([{ id: "rep-1", vendor_id: "vendor-live-grill" }]);
+        }
+        if (url.includes("/rest/v1/campaign_escrow_ledger")) {
+          return Response.json([
+            {
+              id: "escrow-live-1",
+              campaign_id: "cmp-live-1",
+              brand_name: "Banca Transilvania",
+              escrow_status: "T72_OK",
+              payout_entity_type: "INDIVIDUAL",
+              gross_eur_cents: 200_000,
+              milestone: "T72",
+              entry_sha256: "a".repeat(64),
+            },
+          ]);
+        }
+        if (url.includes("/v1/stage/weather")) {
+          return Response.json({ current: { temp_c: 36 } });
+        }
+        return new Response("Not found", { status: 404 });
+      },
+    });
+
+    assert.equal(liveState.mode, "live");
+    assert.equal(liveState.safetyAlerts[0]?.id, "alert-live-1");
+    assert.equal(liveState.safetyAlerts[0]?.ambientTempC, 36);
+    assert.equal(liveState.escrowLedger[0]?.id, "escrow-live-1");
+    // EUR cents are converted to RON bani with the default 5.0 rate, never mixed.
+    assert.equal(liveState.escrowLedger[0]?.grossAmountBani, 1_000_000);
+    // Missing compliance columns fail closed instead of auto-approving.
+    assert.equal(liveState.escrowLedger[0]?.competitorExclusionOk, false);
+    assert.equal(liveState.escrowLedger[0]?.disclosureOk, false);
+    assert.equal(liveState.escrowLedger[0]?.dsaAgeVerified, false);
+    assert.equal(liveState.escrowLedger[0]?.cna116NoticeAccepted, false);
+    assert.ok(requestedUrls.some((u) => u.includes("stall_outbreak_alerts")));
+    assert.ok(requestedUrls.some((u) => u.includes("food_safety_reports")));
+    assert.ok(requestedUrls.some((u) => u.includes("campaign_escrow_ledger")));
+    assert.ok(requestedUrls.some((u) => u.includes("/v1/stage/weather")));
+    assert.ok(!requestedUrls.some((u) => u.includes("/v1/safety/detect-outbreak")));
+    assert.ok(!requestedUrls.some((u) => u.includes("/v1/escrow/audit")));
+
+    const offlineFallback = await loadOpsConsoleState({
+      env: {
+        SUPABASE_URL: "https://demo.supabase.co",
+        SUPABASE_SERVICE_ROLE_KEY: "service-role-test",
+        AI_WORKER_URL: "https://worker.modal.invalid",
+      },
+      fetchImpl: async () => {
+        throw new Error("Offline network failure");
+      },
+    });
+    assert.equal(offlineFallback.mode, "sandbox");
+    assert.equal(offlineFallback.safetyAlerts.length, 3);
+    assert.equal(offlineFallback.escrowLedger.length, 4);
+
+    const denied = await getOpsApi(new Request("http://localhost/api/ops"));
+    assert.equal(denied.status, 403);
+    const allowed = await getOpsApi(
+      new Request("http://localhost/api/ops", { headers: { "x-stagebuddy-role": "wbt_ops" } }),
+    );
+    assert.equal(allowed.status, 200);
   });
 });

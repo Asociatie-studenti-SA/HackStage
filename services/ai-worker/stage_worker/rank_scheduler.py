@@ -134,7 +134,7 @@ def urllib_transport(request: HttpRequest) -> HttpResponse:
             headers = {k.lower(): v for k, v in response.headers.items()}
             return HttpResponse(status=int(response.status), body=parsed, headers=headers)
     except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
-        raise RuntimeError(f"Rank scheduler transport failed for {request.url}: {exc}") from exc
+        raise RuntimeError(f"Rank scheduler transport failed for {request.url.split('?', 1)[0]}: {exc}") from exc
 
 
 @dataclass(frozen=True)

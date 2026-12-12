@@ -40,8 +40,8 @@ import {
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const MOBILE_ROOT = resolve(__dirname, "..");
 
-function collectFiles(dirPath) {
-  const results = [];
+function collectFiles(dirPath: string): string[] {
+  const results: string[] = [];
   for (const entry of readdirSync(dirPath, { withFileTypes: true })) {
     const full = join(dirPath, entry.name);
     if (entry.isDirectory()) {
@@ -253,6 +253,7 @@ test("JIT ticket linking enforces DOB age tiers, <16 parental consent, and exact
   );
   assert.equal(notFound.ok, false);
   assert.equal(notFound.status, 404);
+  if (notFound.ok) assert.fail("Expected notFound to fail");
   assert.equal(notFound.error, "TICKET_NOT_FOUND");
 
   const canceled = linkTicketSandbox(
@@ -261,6 +262,7 @@ test("JIT ticket linking enforces DOB age tiers, <16 parental consent, and exact
   );
   assert.equal(canceled.ok, false);
   assert.equal(canceled.status, 409);
+  if (canceled.ok) assert.fail("Expected canceled to fail");
   assert.equal(canceled.error, "TICKET_NOT_VALID");
 
   const under16Blocked = linkTicketSandbox(
@@ -269,6 +271,7 @@ test("JIT ticket linking enforces DOB age tiers, <16 parental consent, and exact
   );
   assert.equal(under16Blocked.ok, false);
   assert.equal(under16Blocked.status, 403);
+  if (under16Blocked.ok) assert.fail("Expected under16Blocked to fail");
   assert.equal(under16Blocked.error, "PARENTAL_CONSENT_REQUIRED");
 
   const under16Allowed = linkTicketSandbox(
@@ -281,6 +284,7 @@ test("JIT ticket linking enforces DOB age tiers, <16 parental consent, and exact
   );
   assert.equal(under16Allowed.ok, true);
   assert.equal(under16Allowed.status, 200);
+  if (!under16Allowed.ok) assert.fail("Expected under16Allowed to succeed");
   assert.equal(under16Allowed.claims.is_adult_18_plus, false);
   assert.equal(under16Allowed.claims.age_tier, "MINOR_OR_UNVERIFIED");
   assert.equal(under16Allowed.claims.parental_consent_ok, true);
@@ -290,6 +294,7 @@ test("JIT ticket linking enforces DOB age tiers, <16 parental consent, and exact
     refDate,
   );
   assert.equal(adultVip.ok, true);
+  if (!adultVip.ok) assert.fail("Expected adultVip to succeed");
   assert.equal(adultVip.claims.ticket_tier, "VIP");
   assert.equal(adultVip.claims.is_adult_18_plus, true);
   assert.equal(adultVip.claims.age_tier, "18_PLUS_VERIFIED");
@@ -316,6 +321,7 @@ test("JIT ticket linking enforces DOB age tiers, <16 parental consent, and exact
     },
   );
   assert.equal(transportOk.ok, true);
+  if (!transportOk.ok) assert.fail("Expected transportOk to succeed");
   assert.equal(transportOk.claims.ticket_id, "tkt_remote_1");
 });
 
@@ -364,7 +370,7 @@ test("Static source invariants hold across S7 layouts, UI components, and state 
   assert.match(rootLayout, /JustInTimeTicketSheet/);
 
   const tabsLayout = readFileSync(join(MOBILE_ROOT, "app", "(tabs)", "_layout.tsx"), "utf8");
-  assert.match(tabsLayout, /initialRouteName=\{INITIAL_TAB_ROUTE\}/);
+  assert.match(tabsLayout, /unstable_settings\s*=\s*\{\s*initialRouteName:\s*INITIAL_TAB_ROUTE\s*\}/);
   assert.match(tabsLayout, /href:\s*isTierEnabled\(tab\.tier,\s*enabledTiers\)\s*\?\s*undefined\s*:\s*null/);
   assert.match(tabsLayout, /<Redirect\s+href=\{guard\.redirectTo\}\s*\/>/);
   assert.match(tabsLayout, /FloatingPillDock/);

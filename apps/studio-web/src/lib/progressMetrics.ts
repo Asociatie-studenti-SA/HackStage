@@ -74,7 +74,9 @@ function splitPercentages(rawCounts: readonly number[], total: number): number[]
     .sort((a, b) => b.frac - a.frac);
   const result = [...floored];
   for (let i = 0; i < order.length && remainder > 0; i += 1) {
-    result[order[i].index] += 1;
+    const entry = order[i];
+    if (!entry) break;
+    result[entry.index] = (result[entry.index] ?? 0) + 1;
     remainder -= 1;
   }
   return result;
@@ -109,7 +111,7 @@ export function computeReviewProgress(input: {
   const segments: ReviewSegment[] = order.map((key, index) => ({
     key,
     count: counts[key],
-    percent: widths[index],
+    percent: widths[index] ?? 0,
   }));
 
   return {

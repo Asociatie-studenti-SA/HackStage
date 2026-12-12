@@ -331,6 +331,7 @@ test("Static invariants: zero raw hex, zero className, zero cedillas, zero depre
     path.join(MOBILE_ROOT, "src", "features", "settings", "Icons.tsx"),
     path.join(MOBILE_ROOT, "src", "features", "settings", "sharedBridge.mjs"),
     path.join(MOBILE_ROOT, "src", "features", "settings", "sharedBridge.d.ts"),
+    path.join(MOBILE_ROOT, "src", "features", "settings", "sharedBridge.d.mts"),
     path.join(MOBILE_ROOT, "src", "features", "settings", "useSettingsStore.ts"),
     path.join(MOBILE_ROOT, "src", "features", "settings", "index.ts"),
     path.join(MOBILE_ROOT, "tests", "settings-notifications.test.ts"),
