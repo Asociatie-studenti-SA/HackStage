@@ -285,6 +285,14 @@ test("Export Sheet defaults enforce privacy_level=null, unchecked TikTok toggles
   assert.equal(clamped.burn_into_video, false);
   assert.equal(clamped.disclosure_locked, false);
 
+  const interactiveTyping = clampCaptionAndHashtags(
+    "Super vibe #festival ",
+    null,
+    [1]
+  );
+  assert.equal(interactiveTyping.caption, "Super vibe #festival ");
+  assert.equal(interactiveTyping.hashtags.length, 1);
+
   const t6Tags = sanitizeSidecarHashtags(
     ["#festival", "#dans", "#vara", "#squad", "#noapte"],
     "camp-brand-1",

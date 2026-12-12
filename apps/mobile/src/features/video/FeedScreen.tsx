@@ -150,6 +150,11 @@ function FeedVideoCard({
   };
 
   const ctaDarkInk = resolveThemeTokens("light_plum").text.primary;
+  const avatarBgColor =
+    inks.avatarPalette[
+      item.id.split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0) %
+        inks.avatarPalette.length
+    ];
 
   return (
     <View style={[styles.cardContainer, { height: cardHeight }]}>
@@ -268,7 +273,7 @@ function FeedVideoCard({
               <View
                 style={[
                   styles.avatarCircle,
-                  { backgroundColor: tokens.brand.orchidEnd }
+                  { backgroundColor: avatarBgColor }
                 ]}
               >
                 <Text

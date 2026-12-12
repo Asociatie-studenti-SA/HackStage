@@ -108,6 +108,7 @@ export function ExportHookSheet({
   const [showVibePicker, setShowVibePicker] = useState(false);
   const [showPrivacyDropdown, setShowPrivacyDropdown] = useState(false);
   const [activeStep, setActiveStep] = useState<SequentialExportStep | null>(null);
+  const [loopProgressPct, setLoopProgressPct] = useState(0);
   const [isPublishing, setIsPublishing] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -115,6 +116,7 @@ export function ExportHookSheet({
   const player = useVideoPlayer(draft?.r2_mp4_url ?? "", (instance) => {
     instance.loop = true;
     instance.muted = draft?.is_muted ?? false;
+    instance.timeUpdateEventInterval = 0.2;
   });
 
   useEffect(() => {
@@ -123,10 +125,46 @@ export function ExportHookSheet({
     }
     player.muted = draft.is_muted;
     if (visible) {
+      if (!draft.play_full_clip) {
+        player.currentTime = draft.preview_3s_window.start_sec;
+      }
       player.play();
     } else {
       player.pause();
     }
+  }, [draft, player, visible]);
+
+  useEffect(() => {
+    if (!draft || !visible) {
+      return;
+    }
+    const windowStart = draft.preview_3s_window.start_sec;
+    const windowEnd = Math.max(windowStart + 0.5, draft.preview_3s_window.end_sec);
+    const windowDuration = windowEnd - windowStart;
+
+    const subscription = player.addListener("timeUpdate", ({ currentTime }) => {
+      if (!draft.play_full_clip) {
+        if (currentTime >= windowEnd || currentTime < windowStart) {
+          player.currentTime = windowStart;
+          setLoopProgressPct(0);
+          return;
+        }
+        const pct = Math.min(
+          100,
+          Math.max(0, Math.round(((currentTime - windowStart) / windowDuration) * 100))
+        );
+        setLoopProgressPct(pct);
+      } else {
+        const total = Math.max(1, player.duration || 15);
+        setLoopProgressPct(
+          Math.min(100, Math.max(0, Math.round((currentTime / total) * 100)))
+        );
+      }
+    });
+
+    return () => {
+      subscription.remove();
+    };
   }, [draft, player, visible]);
 
   if (!draft) {
@@ -206,6 +244,11 @@ export function ExportHookSheet({
       void triggerNotificationHaptic("success");
       setToastMessage(copy.publishDone);
       onPublishedComplete();
+    } catch (err) {
+      void triggerNotificationHaptic("error");
+      const message =
+        err instanceof Error ? err.message : copy.errors.noDestinationSelected;
+      setValidationError(message);
     } finally {
       setIsPublishing(false);
       setActiveStep(null);
@@ -367,7 +410,7 @@ export function ExportHookSheet({
                       styles.coralProgressFill,
                       {
                         backgroundColor: tokens.accent.coral,
-                        width: draft.play_full_clip ? "100%" : "42%"
+                        width: `${loopProgressPct > 0 ? loopProgressPct : draft.play_full_clip ? 100 : 35}%`
                       }
                     ]}
                   />
@@ -438,6 +481,29 @@ export function ExportHookSheet({
                 </Text>
               </View>
             </View>
+
+            {isRecutting ? (
+              <View style={styles.recutProgressRow}>
+                {VIDEO_COPY[locale].templates.analyzingSteps.map((stepName, idx) => (
+                  <View
+                    key={stepName}
+                    style={[
+                      styles.recutStepChip,
+                      { backgroundColor: tokens.brand.orchidSoft }
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.recutStepText,
+                        { color: tokens.brand.orchidText }
+                      ]}
+                    >
+                      {`${idx + 1}/3 ${stepName}`}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
 
             {showVibePicker ? (
               <View style={styles.vibePickerRow}>
@@ -1010,6 +1076,22 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8
+  },
+  recutProgressRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6
+  },
+  recutStepChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999
+  },
+  recutStepText: {
+    fontSize: 11,
+    lineHeight: 15,
+    fontWeight: "700",
+    fontVariant: ["tabular-nums"]
   },
   vibeOptionPill: {
     paddingHorizontal: 12,
