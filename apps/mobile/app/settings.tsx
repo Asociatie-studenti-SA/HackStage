@@ -249,7 +249,7 @@ export default function SettingsScreen(): React.ReactElement {
               numberOfLines={1}
               style={[styles.profileHandle, { color: surfaces.onDarkSubtleInk }]}
             >
-              @{profile.handle}
+              {profile.handle.startsWith("@") ? profile.handle : `@${profile.handle}`}
             </Text>
           </View>
           <Pressable

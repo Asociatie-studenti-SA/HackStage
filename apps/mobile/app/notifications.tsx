@@ -69,11 +69,13 @@ function resolveNotificationPlateColor(
   category: NotificationCategory,
   tokens: ThemeTokens,
 ): string {
-  if (accentToken === "navy") return tokens.brand.navy;
-  if (accentToken === "coral") return tokens.accent.coral;
-  if (accentToken === "positive") return tokens.status.positive;
-  if (accentToken === "warning") return tokens.status.warning;
-  if (accentToken === "plum") return tokens.brand.plum;
+  const normalized = accentToken.split(".").pop() ?? accentToken;
+  if (normalized === "navy") return tokens.brand.navy;
+  if (normalized === "coral") return tokens.accent.coral;
+  if (normalized === "positive") return tokens.status.positive;
+  if (normalized === "warning") return tokens.status.warning;
+  if (normalized === "plum") return tokens.brand.plum;
+  if (normalized === "orchidStart" || normalized === "orchidText") return tokens.brand.orchidStart;
   if (category === "collab" || category === "safety") return tokens.accent.coral;
   if (category === "food") return tokens.status.warning;
   if (category === "leaderboard") return tokens.status.positive;
