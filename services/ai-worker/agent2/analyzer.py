@@ -50,7 +50,7 @@ def urllib_transport(request: HttpRequest) -> dict[str, Any]:
             raw = response.read().decode("utf-8")
             return json.loads(raw) if raw else {}
     except (HTTPError, URLError, TimeoutError, json.JSONDecodeError) as exc:
-        raise RuntimeError(f"AI analyzer transport failed for {request.url}: {exc}") from exc
+        raise RuntimeError(f"AI analyzer transport failed for {request.url.split('?', 1)[0]}: {exc}") from exc
 
 
 def has_live_ai_credentials(environ: Mapping[str, str] | None = None) -> bool:
@@ -275,8 +275,12 @@ def _run_gemini_flash(
     ).encode("utf-8")
     req = HttpRequest(
         method="POST",
-        url=f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash:generateContent?key={api_key}",
-        headers={"Content-Type": "application/json", "Accept": "application/json"},
+        url=f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash:generateContent",
+        headers={
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "x-goog-api-key": api_key,
+        },
         body=body,
     )
     try:

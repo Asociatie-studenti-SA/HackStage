@@ -19,6 +19,8 @@ import {
   sandboxSetShareLocation,
   sandboxVisiblePins,
   selectVisibleFriendPins,
+  type Friend,
+  type FriendshipAction,
 } from "../src/features/friends/friendsStore.mjs";
 import { getFriendsCopy } from "../src/features/friends/i18n.ts";
 import {
@@ -39,6 +41,20 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const MOBILE_ROOT = path.resolve(__dirname, "..");
 const REF_NOW = Date.parse("2026-12-12T18:00:00.000Z");
 
+function makeFriendFixture(
+  overrides: Partial<Friend> & Pick<Friend, "id" | "status" | "pending_direction">,
+): Friend {
+  return {
+    user_id: `u_${overrides.id}`,
+    display_name: "Test Friend",
+    handle: `@${overrides.id}`,
+    avatar_color_token: "brand.orchidStart",
+    updated_at: new Date(REF_NOW).toISOString(),
+    live_location: null,
+    ...overrides,
+  };
+}
+
 test("Initials pills render the canonical AM/IO badges from display names", () => {
   assert.equal(computeInitials("Andrei Mocanu"), "AM");
   assert.equal(computeInitials("Ioana Olaru"), "IO");
@@ -55,18 +71,18 @@ test("Initials pills render the canonical AM/IO badges from display names", () =
 test("Friendship state machine transitions pending/accepted/blocked deterministically", () => {
   assert.deepEqual([...FRIENDSHIP_STATES], ["pending", "accepted", "blocked"]);
 
-  const incoming = {
+  const incoming = makeFriendFixture({
     id: "f1",
     status: "pending",
     pending_direction: "incoming",
-  };
-  const outgoing = {
+  });
+  const outgoing = makeFriendFixture({
     id: "f2",
     status: "pending",
     pending_direction: "outgoing",
-  };
-  const accepted = { id: "f3", status: "accepted", pending_direction: null };
-  const blocked = { id: "f4", status: "blocked", pending_direction: null };
+  });
+  const accepted = makeFriendFixture({ id: "f3", status: "accepted", pending_direction: null });
+  const blocked = makeFriendFixture({ id: "f4", status: "blocked", pending_direction: null });
 
   // Accept only legal on incoming pending.
   assert.deepEqual(applyFriendshipAction(incoming, "accept"), { ok: true, status: "accepted" });
@@ -88,8 +104,8 @@ test("Friendship state machine transitions pending/accepted/blocked deterministi
 
   // Remove only from accepted; unknown actions rejected.
   assert.deepEqual(applyFriendshipAction(accepted, "remove"), { ok: true, removed: true });
-  assert.equal(applyFriendshipAction(accepted, "frobnicate").ok, false);
-  assert.equal(applyFriendshipAction({ status: "weird" }, "accept").ok, false);
+  assert.equal(applyFriendshipAction(accepted, "frobnicate" as unknown as FriendshipAction).ok, false);
+  assert.equal(applyFriendshipAction({ status: "weird" } as unknown as Friend, "accept").ok, false);
 });
 
 test("reduceFriends mutates the list immutably and groups/counts correctly", () => {
@@ -104,12 +120,15 @@ test("reduceFriends mutates the list immutably and groups/counts correctly", () 
   const afterAccept = reduceFriends(seed, "frn_pending_incoming", "accept", REF_NOW);
   assert.equal(afterAccept.ok, true);
   const accepted = afterAccept.friends.find((f) => f.id === "frn_pending_incoming");
+  assert.ok(accepted);
   assert.equal(accepted.status, "accepted");
   assert.equal(accepted.pending_direction, null);
   assert.equal(groupFriendsByState(afterAccept.friends).accepted.length, 5);
   assert.equal(countIncomingRequests(afterAccept.friends), 0);
   // Original array is untouched (pure reducer).
-  assert.equal(seed.find((f) => f.id === "frn_pending_incoming").status, "pending");
+  const originalPending = seed.find((f) => f.id === "frn_pending_incoming");
+  assert.ok(originalPending);
+  assert.equal(originalPending.status, "pending");
 
   // Block an accepted friend and then unblock removes the row entirely.
   const afterBlock = reduceFriends(seed, "frn_am_accepted", "block", REF_NOW);
@@ -129,7 +148,7 @@ test("GDPR pin filter hides pins when viewer opt-in is off (default false)", () 
   const seed = createSeedFriends(REF_NOW);
   // Viewer has not opted in -> zero pins regardless of friends sharing.
   assert.deepEqual(selectVisibleFriendPins(seed, false, REF_NOW), []);
-  assert.deepEqual(selectVisibleFriendPins(seed, undefined, REF_NOW), []);
+  assert.deepEqual(selectVisibleFriendPins(seed, undefined as unknown as boolean, REF_NOW), []);
 });
 
 test("GDPR pin filter renders only accepted, sharing, <10 minute friends", () => {
@@ -149,39 +168,39 @@ test("GDPR pin filter renders only accepted, sharing, <10 minute friends", () =>
   });
 
   // The 10-minute boundary is strict: a pin exactly at/over the limit drops off.
-  const boundaryFriend = [
-    {
-      id: "edge",
-      user_id: "u",
-      display_name: "Edge Case",
-      status: "accepted",
-      pending_direction: null,
-      live_location: {
-        lat: 1,
-        lng: 2,
-        share_location_on_map: true,
-        updated_at: new Date(REF_NOW - LIVE_PIN_MAX_AGE_MS).toISOString(),
-      },
-    },
-  ];
+  const baseBoundaryLive = {
+    lat: 1,
+    lng: 2,
+    share_location_on_map: true,
+    updated_at: new Date(REF_NOW - LIVE_PIN_MAX_AGE_MS).toISOString(),
+  };
+  const baseBoundary = makeFriendFixture({
+    id: "edge",
+    user_id: "u",
+    display_name: "Edge Case",
+    status: "accepted",
+    pending_direction: null,
+    live_location: baseBoundaryLive,
+  });
+  const boundaryFriend: Friend[] = [baseBoundary];
   assert.deepEqual(selectVisibleFriendPins(boundaryFriend, true, REF_NOW), []);
   // One millisecond fresher is visible.
-  const justFresh = [
+  const justFresh: Friend[] = [
     {
-      ...boundaryFriend[0],
+      ...baseBoundary,
       live_location: {
-        ...boundaryFriend[0].live_location,
+        ...baseBoundaryLive,
         updated_at: new Date(REF_NOW - LIVE_PIN_MAX_AGE_MS + 1).toISOString(),
       },
     },
   ];
   assert.equal(selectVisibleFriendPins(justFresh, true, REF_NOW).length, 1);
   // Future timestamps (clock skew) are rejected, never shown.
-  const future = [
+  const future: Friend[] = [
     {
-      ...boundaryFriend[0],
+      ...baseBoundary,
       live_location: {
-        ...boundaryFriend[0].live_location,
+        ...baseBoundaryLive,
         updated_at: new Date(REF_NOW + 5000).toISOString(),
       },
     },
@@ -238,8 +257,10 @@ test("Static invariants: zero raw hex, zero className, zero cedillas, zero depre
     path.join(MOBILE_ROOT, "app", "friends.tsx"),
     path.join(MOBILE_ROOT, "src", "features", "friends", "friendsStore.mjs"),
     path.join(MOBILE_ROOT, "src", "features", "friends", "friendsStore.d.ts"),
+    path.join(MOBILE_ROOT, "src", "features", "friends", "friendsStore.d.mts"),
     path.join(MOBILE_ROOT, "src", "features", "friends", "sharedBridge.mjs"),
     path.join(MOBILE_ROOT, "src", "features", "friends", "sharedBridge.d.ts"),
+    path.join(MOBILE_ROOT, "src", "features", "friends", "sharedBridge.d.mts"),
     path.join(MOBILE_ROOT, "src", "features", "friends", "i18n.ts"),
     path.join(MOBILE_ROOT, "src", "features", "friends", "Icons.tsx"),
     path.join(MOBILE_ROOT, "src", "features", "friends", "useFriendsStore.ts"),

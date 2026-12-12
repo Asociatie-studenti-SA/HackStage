@@ -8,6 +8,7 @@ node_modules/
 data/
 .env
 .env.local
+.env.*.local
 .expo/
 dist/
 build/
@@ -16,3 +17,6 @@ build/
 *.ipa
 __pycache__/
 .venv/
+*.tsbuildinfo
+apps/studio-web/next-env.d.ts
+.graphifyignore

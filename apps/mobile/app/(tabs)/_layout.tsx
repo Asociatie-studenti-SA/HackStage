@@ -10,6 +10,9 @@ import {
   isTierEnabled,
 } from "../../src/state/navigation.mjs";
 
+// Expo Router 58 <Tabs> has no initialRouteName prop; the route-level setting replaces it.
+export const unstable_settings = { initialRouteName: INITIAL_TAB_ROUTE };
+
 function resolveActiveTabTarget(pathname: string, segments: readonly string[]): string {
   const tabsGroupIndex = segments.indexOf("(tabs)");
   if (tabsGroupIndex >= 0) {
@@ -44,17 +47,24 @@ export default function TabsLayout(): React.ReactElement {
     }
   }, [guard, router]);
 
+  const orderedTabs = useMemo(
+    () => [
+      ...TAB_SCREEN_DEFINITIONS.filter((tab) => tab.routeName === INITIAL_TAB_ROUTE),
+      ...TAB_SCREEN_DEFINITIONS.filter((tab) => tab.routeName !== INITIAL_TAB_ROUTE),
+    ],
+    [],
+  );
+
   if (!guard.allowed && guard.redirectTo) {
     return <Redirect href={guard.redirectTo} />;
   }
 
   return (
     <Tabs
-      initialRouteName={INITIAL_TAB_ROUTE}
       screenOptions={{ headerShown: false }}
       tabBar={(props) => <FloatingPillDock {...props} />}
     >
-      {TAB_SCREEN_DEFINITIONS.map((tab) => (
+      {orderedTabs.map((tab) => (
         <Tabs.Screen
           key={tab.routeName}
           name={tab.routeName}

@@ -11,7 +11,7 @@
  * unset, and falls back cleanly if live endpoints are unreachable.
  */
 
-import { resolveRuntimeEnvConfig } from "./studioApi.ts";
+import { resolveRuntimeEnvConfig, type RuntimeEnvConfig } from "./studioApi.ts";
 import type { AppRole, I18nText, Locale, WorkerMode } from "./types.ts";
 
 export const OPS_ALLOWED_ROLES = ["wbt_ops", "admin"] as const;
@@ -1233,15 +1233,339 @@ export function resetOpsSandboxStore(): OpsConsoleState {
   return sandboxOpsStore;
 }
 
+export function setOpsSandboxStore(nextState: OpsConsoleState): OpsConsoleState {
+  sandboxOpsStore = nextState;
+  return sandboxOpsStore;
+}
+
+async function fetchSupabaseOpsTable(
+  config: RuntimeEnvConfig,
+  pathAndQuery: string,
+  fetchImpl: typeof fetch,
+): Promise<Record<string, unknown>[] | null> {
+  if (!config.supabaseUrl || !config.supabaseServiceKey) return null;
+  try {
+    const endpoint = `${config.supabaseUrl.replace(/\/+$/, "")}/rest/v1/${pathAndQuery}`;
+    const res = await fetchImpl(endpoint, {
+      headers: {
+        apikey: config.supabaseServiceKey,
+        Authorization: `Bearer ${config.supabaseServiceKey}`,
+      },
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as unknown;
+    return Array.isArray(data) ? (data as Record<string, unknown>[]) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchAiWorkerOpsEndpoint(
+  config: RuntimeEnvConfig,
+  path: string,
+  method: "GET" | "POST",
+  body: Record<string, unknown> | undefined,
+  fetchImpl: typeof fetch,
+): Promise<Record<string, unknown> | null> {
+  if (!config.modalWorkerUrl) return null;
+  try {
+    const endpoint = `${config.modalWorkerUrl.replace(/\/+$/, "")}${path}`;
+    const res = await fetchImpl(endpoint, {
+      method,
+      headers: method === "POST" ? { "Content-Type": "application/json" } : undefined,
+      body: method === "POST" ? JSON.stringify(body ?? {}) : undefined,
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as unknown;
+    return data && typeof data === "object" && !Array.isArray(data)
+      ? (data as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function asNumber(value: unknown, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
+function asString(value: unknown, fallback: string): string {
+  return typeof value === "string" && value.trim().length > 0 ? value : fallback;
+}
+
+function asNullableString(value: unknown): string | null {
+  return typeof value === "string" && value.trim().length > 0 ? value : null;
+}
+
+function mapLiveSafetyAlertRow(
+  row: Record<string, unknown>,
+  index: number,
+  ambientTempC: number,
+  reportCountByVendor: ReadonlyMap<string, number>,
+): FoodSafetyStallAlert {
+  const vendorId = asString(row.vendor_id ?? row.vendorId, `vendor-live-${index + 1}`);
+  const rawSeverity = asString(row.severity, "AMBER").toUpperCase();
+  const severity: OutbreakSeverity =
+    rawSeverity === "RED" ? "RED" : rawSeverity === "AMBER" ? "AMBER" : "MONITOR";
+
+  const rawState = asString(row.alert_state ?? row.status, "PENDING_OPS_CONFIRMATION").toUpperCase();
+  const status: StallSafetyStatus =
+    rawState === "HALTED" || rawState === "HALTED_PENDING_PROBE" || row.stall_halted === true
+      ? "HALTED"
+      : rawState === "CLEARED" || row.fridge_cleared === true
+        ? "CLEARED"
+        : "TRIAGE_PENDING";
+
+  const distinctReporters = asNumber(
+    row.distinct_reporters ?? row.distinctReporters,
+    reportCountByVendor.get(vendorId) ?? 0,
+  );
+  const totalCompletedOrders = asNumber(
+    row.completed_orders ?? row.totalCompletedOrders,
+    Math.max(1, distinctReporters),
+  );
+  const baselineRate = ambientTempC >= 35 ? 0.01 : 0.005;
+  const briefText = asString(
+    row.triage_brief_pii_stripped,
+    `Live outbreak telemetry for ${vendorId} (${distinctReporters} distinct reports).`,
+  );
+
+  return {
+    id: asString(row.id, `alert-live-${index + 1}`),
+    vendorId,
+    vendorName: asString(row.vendor_name ?? row.vendorName, vendorId),
+    zoneSlug: asString(row.zone_slug ?? row.zoneSlug, "food-court"),
+    skuName: asString(row.sku_name ?? row.skuName, "Festival SKU"),
+    severity,
+    status,
+    distinctReporters,
+    totalCompletedOrders,
+    ambientTempC,
+    baselineRate,
+    signalA: {
+      triggered: Boolean(row.signal_a_binomial),
+      pValue: asNumber(row.signal_a_p_value, row.signal_a_binomial ? 0.001 : 0.5),
+      thresholdLabel: `${distinctReporters} / ${totalCompletedOrders} (${(baselineRate * 100).toFixed(1)}%)`,
+    },
+    signalB: {
+      triggered: Boolean(row.signal_b_cusum),
+      cusumScore: asNumber(row.cusum_score, row.signal_b_cusum ? 4.2 : 1.0),
+      threshold: 4.0,
+    },
+    signalC: {
+      triggered: Boolean(row.signal_c_fisher),
+      relativeRisk: asNumber(row.relative_risk, row.signal_c_fisher ? 8.5 : 1.0),
+      fisherPValue: asNumber(row.fisher_p_value, row.signal_c_fisher ? 0.005 : 0.6),
+      suspectSku: asString(row.sku_name ?? row.suspect_sku, "Festival SKU"),
+    },
+    triageBrief: { ro: briefText, en: briefText },
+    haltedAt: asNullableString(row.halted_at),
+    haltedByRole: row.halted_by ? "wbt_ops" : null,
+    haltReason: asNullableString(row.halt_reason),
+    medicsAlerted: status === "HALTED" || Boolean(row.medics_alerted),
+    inspectorAlerted: status === "HALTED" || Boolean(row.inspector_alerted),
+    clearedAt: asNullableString(row.cleared_at),
+    clearedByRole: row.cleared_by ? "wbt_ops" : null,
+    clearedTempC:
+      typeof row.clearance_probe_temp_c === "number" ? row.clearance_probe_temp_c : null,
+    probePhotoRef: asNullableString(row.clearance_photo_url),
+  };
+}
+
+function mapLiveEscrowRow(
+  row: Record<string, unknown>,
+  index: number,
+  eurRonRate: number,
+): EscrowAuditEntry {
+  const rawStatus = asString(row.escrow_status ?? row.status, "ESCROW_HOLD").toUpperCase();
+  const status: EscrowStatus =
+    rawStatus === "SETTLED" || rawStatus === "RELEASED"
+      ? "SETTLED"
+      : rawStatus === "BLOCKED" || rawStatus === "VISION_BLOCKED" || rawStatus === "CLAWED_BACK"
+        ? "VISION_BLOCKED"
+        : rawStatus === "CLAIM_ACTIVE_24H"
+          ? "CLAIM_ACTIVE_24H"
+          : rawStatus === "VISION_PENDING"
+            ? "VISION_PENDING"
+            : "ESCROW_HOLD";
+
+  const entityType = asString(row.payout_entity_type ?? row.payoutRail, "INDIVIDUAL").toUpperCase();
+  const payoutRail: PayoutRail =
+    entityType === "WRISTBAND_CLOUD_POCKET" || entityType === "WRISTBAND_POCKET"
+      ? "WRISTBAND_CLOUD_POCKET"
+      : entityType === "PFA" || entityType === "SRL" || entityType === "IBAN_PFA_SRL_B2B"
+        ? "IBAN_PFA_SRL_B2B"
+        : "IBAN_ART114_INDIVIDUAL";
+
+  const shaPrefix = asString(row.entry_sha256, "sha256:live0000").slice(0, 18);
+  const checkpoint = asString(row.milestone, "T24").toUpperCase();
+  const mappedCheckpoint: PersistenceSnapshot["checkpoint"] =
+    checkpoint === "T72" || checkpoint === "RELEASED"
+      ? "T+72h"
+      : checkpoint === "T48"
+        ? "T+48h"
+        : "T+24h";
+
+  const brandName = asString(row.brand_name ?? row.brandName, "Brand Partner");
+  const note = asString(row.audit_note, `Live escrow ledger record (${status}).`);
+
+  return {
+    id: asString(row.id, `escrow-live-${index + 1}`),
+    campaignId: asString(row.campaign_id ?? row.campaignId, `cmp-live-${index + 1}`),
+    brandName,
+    platform: "TikTok",
+    creatorHandle: asString(row.creator_handle ?? row.creatorHandle, "@creator.live"),
+    creatorFollowers: asNumber(row.creator_followers, 25_000),
+    status,
+    payoutRail,
+    grossAmountBani: resolveGrossAmountBani(row, eurRonRate),
+    isAlcoholCampaign: row.is_alcohol_campaign === true,
+    // Fail closed: a compliance gate only passes when the live row explicitly
+    // asserts it. Missing columns must never auto-approve settlement.
+    competitorExclusionOk: row.competitor_exclusion_ok === true,
+    detectedBrands: [brandName],
+    greenwashingDetected: row.greenwashing_detected === true,
+    disclosureOk: row.disclosure_ok === true,
+    dsaAgeVerified: row.dsa_age_verified === true,
+    cna116NoticeRequired: row.cna116_notice_required === true,
+    cna116NoticeAccepted: row.cna116_notice_accepted === true,
+    persistenceSnapshots: [
+      {
+        checkpoint: mappedCheckpoint,
+        sha256Prefix: shaPrefix,
+        views: asNumber(row.views, 10_000),
+        intact: status !== "VISION_BLOCKED",
+      },
+    ],
+    auditNote: { ro: note, en: note },
+    settledAt: status === "SETTLED" ? asNullableString(row.recorded_at ?? row.settled_at) : null,
+    auditedByRole: status === "SETTLED" ? "wbt_ops" : null,
+  };
+}
+
+/**
+ * `campaign_escrow_ledger` stores amounts in EUR cents while the Ops console
+ * renders RON bani. Convert explicitly with the configured EUR->RON rate
+ * (`EUR_RON_RATE`, default 5.0) instead of mixing currencies.
+ */
+export const DEFAULT_EUR_RON_RATE = 5.0;
+
+export function resolveEurRonRate(env: Readonly<Record<string, string | undefined>>): number {
+  const parsed = Number((env.EUR_RON_RATE ?? "").trim());
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_EUR_RON_RATE;
+}
+
+function resolveGrossAmountBani(row: Record<string, unknown>, eurRonRate: number): number {
+  const bani = row.gross_amount_bani ?? row.grossAmountBani;
+  if (typeof bani === "number" && Number.isFinite(bani)) return Math.round(bani);
+  const eurCents = row.gross_eur_cents;
+  if (typeof eurCents === "number" && Number.isFinite(eurCents)) {
+    return Math.round(eurCents * eurRonRate);
+  }
+  if (typeof eurCents === "string" && /^\d+$/.test(eurCents)) {
+    return Math.round(Number(eurCents) * eurRonRate);
+  }
+  return 0;
+}
+
+function extractWeatherTempC(payload: Record<string, unknown> | null): number | null {
+  if (!payload) return null;
+  const current = payload.current;
+  if (current && typeof current === "object" && !Array.isArray(current)) {
+    const temp = (current as Record<string, unknown>).temp_c;
+    if (typeof temp === "number" && Number.isFinite(temp)) return temp;
+  }
+  for (const key of ["ambient_temp_c", "temp_c", "temperature_c"] as const) {
+    const value = payload[key];
+    if (typeof value === "number" && Number.isFinite(value)) return value;
+  }
+  return null;
+}
+
 export async function loadOpsConsoleState(options: {
   readonly env?: Readonly<Record<string, string | undefined>>;
+  readonly fetchImpl?: typeof fetch;
+  readonly store?: OpsConsoleState;
 } = {}): Promise<OpsConsoleState> {
   const config = resolveRuntimeEnvConfig(options.env);
-  if (config.mode === "sandbox") {
-    return getOpsSandboxStore();
+  const fallbackStore = options.store ?? getOpsSandboxStore();
+  if (!config.hasSupabase && !config.hasModal) {
+    return fallbackStore;
   }
-  // Live mode starts from canonical Costinesti bundle + hydrated fallback when offline.
-  return createInitialOpsState("live");
+
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const eurRonRate = resolveEurRonRate(options.env ?? process.env);
+
+  // Outbreak detection (/v1/safety/detect-outbreak) and escrow audits
+  // (/v1/escrow/audit) need per-vendor / per-claim inputs, so the Modal workers
+  // run them and persist results into `stall_outbreak_alerts` and
+  // `campaign_escrow_ledger`. The console reads those tables plus live weather.
+  const [alertRows, reportRows, escrowRows, weatherPayload] = await Promise.all([
+    config.hasSupabase
+      ? fetchSupabaseOpsTable(
+          config,
+          "stall_outbreak_alerts?select=*&order=updated_at.desc&limit=50",
+          fetchImpl,
+        )
+      : Promise.resolve(null),
+    config.hasSupabase
+      ? fetchSupabaseOpsTable(
+          config,
+          "food_safety_reports?select=id,vendor_id,issue_tags,onset_window,created_at&order=created_at.desc&limit=50",
+          fetchImpl,
+        )
+      : Promise.resolve(null),
+    config.hasSupabase
+      ? fetchSupabaseOpsTable(
+          config,
+          "campaign_escrow_ledger?select=*&order=recorded_at.desc&limit=50",
+          fetchImpl,
+        )
+      : Promise.resolve(null),
+    config.hasModal
+      ? fetchAiWorkerOpsEndpoint(config, "/v1/stage/weather", "GET", undefined, fetchImpl)
+      : Promise.resolve(null),
+  ]);
+
+  const anyLiveSucceeded =
+    alertRows !== null || reportRows !== null || escrowRows !== null || weatherPayload !== null;
+
+  if (!anyLiveSucceeded) {
+    return fallbackStore;
+  }
+
+  const baseLive = createInitialOpsState("live");
+  const ambientTempC = extractWeatherTempC(weatherPayload) ?? 35;
+
+  const reportCountByVendor = new Map<string, number>();
+  if (reportRows) {
+    for (const report of reportRows) {
+      const vid = asNullableString(report.vendor_id);
+      if (vid) {
+        reportCountByVendor.set(vid, (reportCountByVendor.get(vid) ?? 0) + 1);
+      }
+    }
+  }
+
+  const safetyAlerts =
+    alertRows && alertRows.length > 0
+      ? alertRows.map((row, idx) =>
+          mapLiveSafetyAlertRow(row, idx, ambientTempC, reportCountByVendor),
+        )
+      : baseLive.safetyAlerts.map((alert) => ({ ...alert, ambientTempC }));
+
+  const escrowLedger =
+    escrowRows && escrowRows.length > 0
+      ? escrowRows.map((row, idx) => mapLiveEscrowRow(row, idx, eurRonRate))
+      : baseLive.escrowLedger;
+
+  return {
+    ...baseLive,
+    safetyAlerts,
+    escrowLedger,
+  };
 }
 
 export type OpsMutationResult<T> =

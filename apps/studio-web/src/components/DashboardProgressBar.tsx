@@ -70,7 +70,8 @@ export function DashboardProgressBar({
   testId,
 }: DashboardProgressBarProps) {
   const safePercent = clampPercent(percent);
-  const isSegmented = Array.isArray(segments) && segments.length > 0;
+  const safeSegments = segments ?? [];
+  const isSegmented = safeSegments.length > 0;
 
   return (
     <div className="dashboard-progress" data-testid={testId}>
@@ -89,7 +90,7 @@ export function DashboardProgressBar({
         data-testid={testId ? `${testId}-track` : undefined}
       >
         {isSegmented ? (
-          segments.map((segment) => (
+          safeSegments.map((segment) => (
             <div
               key={segment.key}
               className={`dashboard-progress-seg ${SEGMENT_CLASS[segment.key]}`}

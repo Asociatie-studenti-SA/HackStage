@@ -6,17 +6,17 @@ import { formatCompactCount, getStudioCopy, resolveI18nText } from "../lib/i18n.
 import { formatDemoStepAria, formatDemoStepValue, formatReadyRatio } from "../lib/i18n.ts";
 import { computeDemoFlowProgress } from "../lib/progressMetrics.ts";
 import { buildQrMatrix, QR_MATRIX_SIZE } from "../lib/qrSvg.ts";
-import { QR_WHITE_ISLAND, getThemeTokens, type ThemeMode } from "../lib/tokens.ts";
+import { QR_WHITE_ISLAND, getThemeTokens } from "../lib/tokens.ts";
 import type {
   ApkReleaseMeta,
   DemoFlowStep,
-  Locale,
   StudioTemplateOption,
   StudioVideoClip,
   WorkerMode,
 } from "../lib/types.ts";
 import { StudioChrome } from "./StudioChrome.tsx";
 import { DashboardProgressBar } from "./DashboardProgressBar.tsx";
+import { useStudioPreferences } from "./StudioPreferencesContext.tsx";
 
 export interface DemoJudgeMirrorData {
   readonly mode: WorkerMode;
@@ -37,8 +37,7 @@ export interface DemoJudgeMirrorProps {
 }
 
 export function DemoJudgeMirror({ initialData }: DemoJudgeMirrorProps) {
-  const [locale, setLocale] = useState<Locale>("ro");
-  const [themeMode, setThemeMode] = useState<ThemeMode>("light_plum");
+  const { locale, setLocale, themeMode, setThemeMode } = useStudioPreferences();
   const [activeStepIndex, setActiveStepIndex] = useState(0);
   const [activeFeedIndex, setActiveFeedIndex] = useState(0);
   const [copiedApkUrl, setCopiedApkUrl] = useState(false);

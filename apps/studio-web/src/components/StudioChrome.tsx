@@ -5,6 +5,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { getStudioCopy } from "../lib/i18n.ts";
 import { themeTokensToCssVars, type ThemeMode } from "../lib/tokens.ts";
 import type { Locale, WorkerMode } from "../lib/types.ts";
+import { useStudioPreferences } from "./StudioPreferencesContext.tsx";
 
 export interface StudioChromeProps {
   readonly activeRoute: "studio" | "demo" | "ops";
@@ -27,12 +28,15 @@ export function StudioChrome({
 }: StudioChromeProps) {
   const copy = getStudioCopy(locale);
   const cssVars = themeTokensToCssVars(themeMode);
+  // Before hydration, inherit the stored theme from <html> (bootstrap script)
+  // instead of server-rendering the default theme inline.
+  const { hydrated } = useStudioPreferences();
 
   return (
     <div
       className="studio-shell"
-      style={cssVars as CSSProperties}
-      data-theme-mode={themeMode}
+      style={hydrated ? (cssVars as CSSProperties) : undefined}
+      data-theme-mode={hydrated ? themeMode : undefined}
       data-locale={locale}
     >
       <header className="studio-topbar">
@@ -76,6 +80,7 @@ export function StudioChrome({
               <button
                 type="button"
                 className={`pill-segment-btn ${locale === "ro" ? "active" : ""}`}
+                aria-pressed={locale === "ro"}
                 onClick={() => onLocaleChange("ro")}
               >
                 RO
@@ -83,6 +88,7 @@ export function StudioChrome({
               <button
                 type="button"
                 className={`pill-segment-btn ${locale === "en" ? "active" : ""}`}
+                aria-pressed={locale === "en"}
                 onClick={() => onLocaleChange("en")}
               >
                 EN
@@ -93,6 +99,7 @@ export function StudioChrome({
               <button
                 type="button"
                 className={`pill-segment-btn ${themeMode === "light_plum" ? "active" : ""}`}
+                aria-pressed={themeMode === "light_plum"}
                 onClick={() => onThemeModeChange("light_plum")}
               >
                 {copy.themeLight}
@@ -100,6 +107,7 @@ export function StudioChrome({
               <button
                 type="button"
                 className={`pill-segment-btn ${themeMode === "night_oled" ? "active" : ""}`}
+                aria-pressed={themeMode === "night_oled"}
                 onClick={() => onThemeModeChange("night_oled")}
               >
                 {copy.themeNight}
@@ -107,6 +115,7 @@ export function StudioChrome({
               <button
                 type="button"
                 className={`pill-segment-btn ${themeMode === "sunlight_hbm" ? "active" : ""}`}
+                aria-pressed={themeMode === "sunlight_hbm"}
                 onClick={() => onThemeModeChange("sunlight_hbm")}
               >
                 {copy.themeSunlight}

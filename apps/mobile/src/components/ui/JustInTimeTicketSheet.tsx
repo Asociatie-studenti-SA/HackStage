@@ -62,7 +62,7 @@ export function JustInTimeTicketSheet(): React.ReactElement {
           justifyContent: "flex-end",
         },
         backdropPressable: {
-          ...StyleSheet.absoluteFillObject,
+          ...StyleSheet.absoluteFill,
           backgroundColor: tokens.brand.plum,
           opacity: 0.56,
         },

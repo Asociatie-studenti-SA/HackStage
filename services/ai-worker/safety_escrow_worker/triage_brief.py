@@ -103,7 +103,7 @@ def urllib_transport(request: HttpRequest) -> Any:
             raw = response.read().decode("utf-8")
             return json.loads(raw) if raw else {}
     except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
-        raise RuntimeError(f"Gemini triage transport failed for {request.url}: {exc}") from exc
+        raise RuntimeError(f"Gemini triage transport failed for {request.url.split('?', 1)[0]}: {exc}") from exc
 
 
 @dataclass(frozen=True)
@@ -379,7 +379,7 @@ class TriageBriefGenerator:
     def _call_gemini_safely(self, payload_json: str, pii_tokens: Sequence[str]) -> str | None:
         url = (
             f"https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{self._model}:generateContent?key={self._api_key}"
+            f"{self._model}:generateContent"
         )
         prompt = (
             "Summarize this de-identified festival food-safety alert for the "
@@ -393,7 +393,7 @@ class TriageBriefGenerator:
         req = HttpRequest(
             method="POST",
             url=url,
-            headers={"Content-Type": "application/json"},
+            headers={"Content-Type": "application/json", "x-goog-api-key": self._api_key},
             body=body,
         )
         try:

@@ -1,5 +1,7 @@
+import { headers } from "next/headers";
 import { OpsConsole } from "../../src/components/OpsConsole.tsx";
-import { loadOpsConsoleState } from "../../src/lib/opsStore.ts";
+import { canAccessOps, createInitialOpsState, loadOpsConsoleState } from "../../src/lib/opsStore.ts";
+import { extractOpsToken, resolveTrustedOpsRole } from "../../src/lib/opsAuth.ts";
 import { resolveRuntimeEnvConfig } from "../../src/lib/studioApi.ts";
 import type { AppRole } from "../../src/lib/types.ts";
 
@@ -12,19 +14,27 @@ export default async function OpsConsolePage({
 }) {
   const params = searchParams ? await searchParams : {};
   const envConfig = resolveRuntimeEnvConfig();
-  const requestedRole = params.role;
+  const requestHeaders = await headers();
 
-  const initialRole: AppRole =
-    requestedRole === "attendee" ||
-    requestedRole === "artist_manager" ||
-    requestedRole === "wbt_ops" ||
-    requestedRole === "admin"
-      ? requestedRole
-      : envConfig.mode === "sandbox"
-        ? "wbt_ops"
-        : "attendee";
+  // Sandbox: demo role switcher (defaults to wbt_ops). Live: ?role is ignored
+  // unless STUDIO_OPS_TOKEN is presented; otherwise fail closed to attendee.
+  const initialRole: AppRole = resolveTrustedOpsRole({
+    requestedRole: params.role,
+    presentedToken: extractOpsToken(requestHeaders),
+    fallbackRole: envConfig.mode === "sandbox" ? "wbt_ops" : "attendee",
+  });
 
-  const initialState = await loadOpsConsoleState();
+  // Never ship live (service-role) Ops data to an unauthorized client.
+  const initialState =
+    envConfig.mode === "live" && !canAccessOps(initialRole)
+      ? createInitialOpsState("live")
+      : await loadOpsConsoleState();
 
-  return <OpsConsole initialState={initialState} initialRole={initialRole} />;
+  return (
+    <OpsConsole
+      initialState={initialState}
+      initialRole={initialRole}
+      roleSwitcherEnabled={envConfig.mode === "sandbox"}
+    />
+  );
 }

@@ -1,4 +1,5 @@
 export * from "./types";
+export type { ThemeMode } from "./types";
 export * from "./themeAdapter";
 export * from "./i18n";
 export * from "./scoring";

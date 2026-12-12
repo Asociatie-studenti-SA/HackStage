@@ -302,5 +302,6 @@ test("source hygiene: no raw hex, className=, expo-av, Turkish cedillas or all-f
   }
   const screen = fs.readFileSync(path.join(mobileRoot, "src", "features", "vendor", "VendorScanScreen.tsx"), "utf8");
   assert.match(screen, /StyleSheet\.create/);
-  assert.match(screen, /useCodeScanner/);
+  assert.match(screen, /useObjectOutput/);
+  assert.doesNotMatch(screen, /useCodeScanner/);
 });

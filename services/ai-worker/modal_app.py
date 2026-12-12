@@ -10,6 +10,7 @@ import logging
 import shutil
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
@@ -19,7 +20,14 @@ if str(_WORKER_ROOT) not in sys.path:
 
 from agent2.models import EditVideoInput  # noqa: E402
 from agent2.renderer import process_edit_video, recut_vibe  # noqa: E402
-from app import _load_run_agent1, app as asgi_app  # noqa: E402
+from app import (  # noqa: E402
+    _load_run_agent1,
+    _to_json_safe,
+    app as asgi_app,
+    handle_escrow_audit,
+    handle_safety_detect_outbreak,
+)
+from stage_worker import RankScheduler, poll_costinesti_weather  # noqa: E402
 
 LOGGER = logging.getLogger(__name__)
 
@@ -29,6 +37,8 @@ KEEP_WARM = 1
 CONTAINER_IDLE_TIMEOUT_SEC = 180
 REQUEST_TIMEOUT_SEC = 60
 AGENT1_CRON = "0 */6 * * *"
+WEATHER_CRON = "*/15 * * * *"
+RANK_SYNC_CRON = "*/10 * * * *"
 REQUIRED_APT_PACKAGES: tuple[str, ...] = ("ffmpeg",)
 REQUIRED_PIP_PACKAGES: tuple[str, ...] = (
     "fastapi>=0.115",
@@ -140,7 +150,13 @@ def build_worker_image() -> Any:
         .pip_install(*REQUIRED_PIP_PACKAGES)
     )
     if hasattr(image, "add_local_python_source"):
-        image = image.add_local_python_source("agent1", "agent2", "app")
+        image = image.add_local_python_source(
+            "agent1",
+            "agent2",
+            "app",
+            "stage_worker",
+            "safety_escrow_worker",
+        )
     return image
 
 
@@ -210,6 +226,37 @@ def scheduled_agent1_scan() -> dict[str, Any]:
     return runner()
 
 
+@modal_app.function(**_function_kwargs(schedule=modal.Cron(WEATHER_CRON)))
+def scheduled_weather_poll() -> dict[str, Any]:
+    """CPU-only 15-minute Costinești weather & MeteoAlarm CAP 1.2 poll."""
+    return poll_costinesti_weather()
+
+
+@modal_app.function(**_function_kwargs(schedule=modal.Cron(RANK_SYNC_CRON)))
+def scheduled_rank_sync() -> dict[str, Any]:
+    """CPU-only 10-minute Hot/Warm/Cold leaderboard & anti-fraud sync."""
+    scheduler = RankScheduler()
+    now = (
+        datetime(2026, 7, 10, 18, 0, tzinfo=timezone.utc)
+        if scheduler.mode == "sandbox"
+        else None
+    )
+    report = scheduler.sync_once(now=now)
+    return _to_json_safe(report)
+
+
+@modal_app.function(**_function_kwargs())
+def run_outbreak_triage(payload: dict[str, Any]) -> dict[str, Any]:
+    """CPU-only 3-signal food safety outbreak detector + PII-stripped triage brief."""
+    return handle_safety_detect_outbreak(payload)
+
+
+@modal_app.function(**_function_kwargs())
+def run_escrow_audit(payload: dict[str, Any]) -> dict[str, Any]:
+    """CPU-only Brand Partner Vision, T+24/48/72h #publicitate, and Art. 114 audit."""
+    return handle_escrow_audit(payload)
+
+
 def _run_ffmpeg_with_fallback(command: tuple[str, ...]) -> None:
     if not shutil.which("ffmpeg"):
         LOGGER.info("ffmpeg binary unavailable; skipping local execution")
@@ -226,5 +273,7 @@ DEPLOYMENT_CONFIG: dict[str, Any] = {
     "container_idle_timeout_sec": CONTAINER_IDLE_TIMEOUT_SEC,
     "request_timeout_sec": REQUEST_TIMEOUT_SEC,
     "agent1_cron": AGENT1_CRON,
+    "weather_cron": WEATHER_CRON,
+    "rank_sync_cron": RANK_SYNC_CRON,
     "modal_available": MODAL_AVAILABLE,
 }

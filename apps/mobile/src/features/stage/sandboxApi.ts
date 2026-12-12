@@ -185,9 +185,12 @@ export class StageSandboxStore {
 
   /** Arm or disarm a T-15m bell on a lineup entry. */
   toggleLineupBell(entryId: string): LineupEntry | null {
-    const entry = this.lineup.find((item) => item.id === entryId);
-    if (!entry) return null;
-    entry.bellArmed = !entry.bellArmed;
-    return { ...entry };
+    const index = this.lineup.findIndex((item) => item.id === entryId);
+    if (index === -1) return null;
+    const current = this.lineup[index];
+    if (!current) return null;
+    const updated: LineupEntry = { ...current, bellArmed: !current.bellArmed };
+    this.lineup[index] = updated;
+    return { ...updated };
   }
 }

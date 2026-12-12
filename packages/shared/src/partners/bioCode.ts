@@ -60,7 +60,7 @@ export function isValidBioCode(code: string): boolean {
 export function normalizeYouTubeHandle(raw: string): string {
   let handle = raw.trim();
   const urlMatch = handle.match(/youtube\.com\/@?([A-Za-z0-9._-]+)/i);
-  if (urlMatch) {
+  if (urlMatch?.[1]) {
     handle = urlMatch[1];
   }
   handle = handle.replace(/^@+/, "");

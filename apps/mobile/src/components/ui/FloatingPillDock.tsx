@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
+import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -13,16 +13,31 @@ import { useAppState } from "../../state/AppStateContext";
 import { triggerSelectionHaptic } from "./haptics";
 import { TabGlyphIcon } from "./TabGlyphIcon";
 
-export interface FloatingPillDockProps extends BottomTabBarProps {
+export interface LegacyTabNavigation {
+  readonly navigate: (routeName: string) => void;
+  readonly emit: (options: {
+    readonly type: "tabPress" | "tabLongPress";
+    readonly target: string;
+    readonly canPreventDefault?: boolean;
+  }) => { readonly defaultPrevented?: boolean };
+}
+
+export interface FloatingPillDockProps
+  extends Pick<BottomTabBarProps, "state">,
+    Partial<Omit<BottomTabBarProps, "state">> {
+  readonly navigation?: LegacyTabNavigation;
   readonly enabledTiersOverride?: readonly number[];
 }
 
 export function FloatingPillDock({
   state,
+  emitter,
+  navigateToTab,
+  insets,
   navigation,
   enabledTiersOverride,
 }: FloatingPillDockProps): React.ReactElement | null {
-  const insets = useSafeAreaInsets();
+  const safeAreaInsets = useSafeAreaInsets();
   const { enabledTiers, locale, themeMode, tokens } = useAppState();
 
   const activeTiers = enabledTiersOverride ?? enabledTiers;
@@ -32,7 +47,8 @@ export function FloatingPillDock({
     [themeMode, tokens],
   );
 
-  const bottomOffset = Math.max(insets.bottom, 0) + DOCK_GEOMETRY.bottomInsetOffsetPt;
+  const bottomOffset =
+    Math.max(insets?.bottom ?? safeAreaInsets.bottom, 0) + DOCK_GEOMETRY.bottomInsetOffsetPt;
 
   const styles = useMemo(
     () =>
@@ -117,22 +133,35 @@ export function FloatingPillDock({
         style={styles.gradientPill}
       >
         {visibleTabs.map((tab) => {
+          if (!tab) {
+            return null;
+          }
           const matchingRoute = state.routes.find((route) => route.name === tab.routeName);
           const isFocused = focusedRouteName === tab.routeName;
           const label = getTabLabel(tab, locale);
 
           const handlePress = () => {
             if (!matchingRoute) {
-              navigation.navigate(tab.routeName);
+              navigation?.navigate(tab.routeName);
               return;
             }
-            const event = navigation.emit({
-              type: "tabPress",
-              target: matchingRoute.key,
-              canPreventDefault: true,
-            });
-            if (!isFocused && !event.defaultPrevented) {
-              navigation.navigate(matchingRoute.name);
+            const event = emitter
+              ? emitter.emit({
+                  type: "tabPress",
+                  target: matchingRoute.key,
+                  canPreventDefault: true,
+                })
+              : navigation?.emit({
+                  type: "tabPress",
+                  target: matchingRoute.key,
+                  canPreventDefault: true,
+                });
+            if (!isFocused && !event?.defaultPrevented) {
+              if (navigateToTab) {
+                navigateToTab(matchingRoute.key);
+              } else {
+                navigation?.navigate(matchingRoute.name);
+              }
             }
           };
 
@@ -140,7 +169,14 @@ export function FloatingPillDock({
             if (!matchingRoute) {
               return;
             }
-            navigation.emit({
+            if (emitter) {
+              emitter.emit({
+                type: "tabLongPress",
+                target: matchingRoute.key,
+              });
+              return;
+            }
+            navigation?.emit({
               type: "tabLongPress",
               target: matchingRoute.key,
             });

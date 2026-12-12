@@ -318,7 +318,7 @@ describe("YouTube Bio-Code (SB-XXXX)", () => {
   it("generates a code matching SB- + 4 chars from the approved alphabet", () => {
     let seedIndex = 0;
     const seeds = [0, 0.25, 0.5, 0.99];
-    const code = generateBioCode(() => seeds[seedIndex++ % seeds.length]);
+    const code = generateBioCode(() => seeds[seedIndex++ % seeds.length] ?? 0);
     assert.ok(code.startsWith(BIO_CODE_PREFIX));
     assert.equal(code.length, BIO_CODE_PREFIX.length + BIO_CODE_SUFFIX_LENGTH);
     assert.equal(isValidBioCode(code), true);

@@ -1,1 +1,2 @@
-export { dynamic, default } from "../page.tsx";
+export const dynamic = "force-dynamic";
+export { default } from "../page.tsx";

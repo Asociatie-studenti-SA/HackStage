@@ -174,12 +174,6 @@ export interface EditVideoResponse {
   readonly latency_ms: number;
 }
 
-export type TikTokPrivacyLevel =
-  | "PUBLIC_TO_EVERYONE"
-  | "MUTUAL_FOLLOW_FRIENDS"
-  | "FOLLOWER_OF_CREATOR"
-  | "SELF_ONLY";
-
 export type ExportStepTarget = "stagebuddy" | "tiktok" | "meta";
 
 export interface ExportTargetSelection {

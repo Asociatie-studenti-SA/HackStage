@@ -1,4 +1,5 @@
 export * from "./contracts.ts";
+export type { ThemeMode } from "./contracts.ts";
 export * from "./i18n.ts";
 export * from "./partnersLogic.ts";
 export * from "./sandboxApi.ts";

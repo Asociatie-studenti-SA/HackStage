@@ -8,8 +8,13 @@ import Animated, {
 } from "react-native-reanimated";
 import {
   Camera,
+  type CameraRef,
+  CommonResolutions,
+  type Recorder,
   useCameraDevice,
-  useCameraPermission
+  useCameraPermission,
+  usePreviewOutput,
+  useVideoOutput
 } from "react-native-vision-camera";
 import type { Locale, ThemeMode } from "./contracts";
 import { triggerImpactHaptic } from "./expoAdapters";
@@ -47,9 +52,15 @@ export function CaptureCameraModal({
   const tokens = resolveThemeTokens(themeMode);
   const inks = resolveSemanticInks(themeMode, tokens);
 
-  const cameraRef = useRef<Camera | null>(null);
+  const cameraRef = useRef<CameraRef>(null);
+  const recorderRef = useRef<Recorder | null>(null);
   const device = useCameraDevice("back");
   const { hasPermission, requestPermission } = useCameraPermission();
+  const previewOutput = usePreviewOutput();
+  const videoOutput = useVideoOutput({
+    targetResolution: CommonResolutions.FHD_16_9,
+    enableAudio: true
+  });
 
   const [isRecording, setIsRecording] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
@@ -58,6 +69,10 @@ export function CaptureCameraModal({
 
   useEffect(() => {
     if (!visible) {
+      if (recorderRef.current?.isRecording) {
+        void recorderRef.current.cancelRecording();
+      }
+      recorderRef.current = null;
       setIsRecording(false);
       setElapsedSec(0);
       shutterRadius.value = 999;
@@ -85,6 +100,15 @@ export function CaptureCameraModal({
     borderRadius: shutterRadius.value
   }));
 
+  const emitFallbackRecording = () => {
+    onRecordingComplete({
+      uri: `file:///tmp/stagebuddy_rec_${Date.now()}.mp4`,
+      fileSizeBytes: 8_400_000,
+      lumaSamples: [70, 78, 86, 82, 74],
+      sharpnessVar: 118
+    });
+  };
+
   const handleToggleCapture = () => {
     void triggerImpactHaptic("medium");
     if (!isRecording) {
@@ -99,25 +123,31 @@ export function CaptureCameraModal({
         reduceMotion: ReduceMotion.System
       });
 
-      if (cameraRef.current && device && hasPermission) {
-        cameraRef.current.startRecording({
-          onRecordingFinished: (video) => {
-            onRecordingComplete({
-              uri: video.path,
-              fileSizeBytes: 9_200_000,
-              lumaSamples: [72, 80, 95, 88, 76],
-              sharpnessVar: 124
-            });
-          },
-          onRecordingError: () => {
-            onRecordingComplete({
-              uri: `file:///tmp/stagebuddy_rec_${Date.now()}.mp4`,
-              fileSizeBytes: 8_400_000,
-              lumaSamples: [70, 78, 86, 82, 74],
-              sharpnessVar: 118
-            });
+      if (device && hasPermission) {
+        void (async () => {
+          try {
+            const recorder = await videoOutput.createRecorder({});
+            recorderRef.current = recorder;
+            await recorder.startRecording(
+              (filePath) => {
+                recorderRef.current = null;
+                onRecordingComplete({
+                  uri: filePath.startsWith("file://") ? filePath : `file://${filePath}`,
+                  fileSizeBytes: 9_200_000,
+                  lumaSamples: [72, 80, 95, 88, 76],
+                  sharpnessVar: 124
+                });
+              },
+              () => {
+                recorderRef.current = null;
+                emitFallbackRecording();
+              }
+            );
+          } catch {
+            recorderRef.current = null;
+            emitFallbackRecording();
           }
-        });
+        })();
       }
       return;
     }
@@ -132,8 +162,8 @@ export function CaptureCameraModal({
       reduceMotion: ReduceMotion.System
     });
 
-    if (cameraRef.current && device && hasPermission) {
-      void cameraRef.current.stopRecording();
+    if (recorderRef.current && device && hasPermission) {
+      void recorderRef.current.stopRecording();
       return;
     }
 
@@ -162,10 +192,9 @@ export function CaptureCameraModal({
           <Camera
             ref={cameraRef}
             style={StyleSheet.absoluteFill}
-            device={device}
-            isActive={visible}
-            video
-            audio
+            device={device ?? "back"}
+            outputs={[previewOutput, videoOutput]}
+            isActive={visible && hasPermission && !!device}
           />
         ) : (
           <View style={styles.fallbackStage}>
@@ -261,7 +290,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between"
   },
   fallbackStage: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 32
