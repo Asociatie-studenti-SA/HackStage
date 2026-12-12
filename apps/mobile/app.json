@@ -1,0 +1,65 @@
+{
+  "expo": {
+    "name": "StageBuddy",
+    "slug": "stagebuddy",
+    "scheme": "stagebuddy",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#4A2552"
+    },
+    "ios": {
+      "bundleIdentifier": "ro.stagebuddy.app",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "ro.stagebuddy.app",
+      "permissions": [
+        "CAMERA",
+        "RECORD_AUDIO",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "POST_NOTIFICATIONS"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-dev-client",
+      "expo-secure-store",
+      "expo-sqlite",
+      "expo-video",
+      "expo-font",
+      "expo-image",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "StageBuddy are nevoie de galerie pentru a încărca clipurile tale.",
+          "cameraPermission": "StageBuddy are nevoie de cameră pentru a filma clipuri la festival."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "StageBuddy folosește locația doar cât timp aplicația este deschisă."
+        }
+      ],
+      "expo-notifications",
+      [
+        "react-native-vision-camera",
+        {
+          "cameraPermissionText": "StageBuddy are nevoie de cameră pentru a filma și a scana coduri QR.",
+          "enableMicrophonePermission": true,
+          "microphonePermissionText": "StageBuddy are nevoie de microfon pentru sunetul clipurilor."
+        }
+      ],
+      "@maplibre/maplibre-react-native",
+      "@stripe/stripe-react-native"
+    ]
+  }
+}
