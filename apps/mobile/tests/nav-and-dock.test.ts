@@ -53,11 +53,13 @@ function collectFiles(dirPath) {
   return results;
 }
 
-test("ENABLED_TIERS=[1] hides FloatingPillDock completely and disables tiers 2..6 via href: null", () => {
-  assert.deepEqual([...ENABLED_TIERS], [1]);
+test("ENABLED_TIERS=[1,2,3,4,5,6] shows all 6 dock tabs while explicit [1] hides FloatingPillDock and sets href: null", () => {
+  assert.deepEqual([...ENABLED_TIERS], [1, 2, 3, 4, 5, 6]);
   assert.equal(INITIAL_TAB_ROUTE, "index");
-  assert.equal(shouldRenderFloatingDock(ENABLED_TIERS), false);
-  assert.deepEqual(getVisibleDockTabs(ENABLED_TIERS), []);
+  assert.equal(shouldRenderFloatingDock(ENABLED_TIERS), true);
+  assert.equal(getVisibleDockTabs(ENABLED_TIERS).length, 6);
+  assert.equal(shouldRenderFloatingDock([1]), false);
+  assert.deepEqual(getVisibleDockTabs([1]), []);
 
   assert.equal(getTabScreenHref(1, [1]), undefined);
   for (const tier of [2, 3, 4, 5, 6]) {
@@ -118,7 +120,7 @@ test("FloatingPillDock renders N equal slots in [6,4,2,1,5,3] order for N=2..6",
   assert.equal(DOCK_GEOMETRY.activeIconBoxRadiusPt, 14);
   assert.ok(DOCK_GEOMETRY.labelLineHeightPt >= DOCK_GEOMETRY.labelFontSizePt * 1.33);
   assert.equal(DOCK_GEOMETRY.maxFontSizeMultiplier, 1.15);
-  assert.deepEqual([...normalizeEnabledTiers([])], [1]);
+  assert.deepEqual([...normalizeEnabledTiers([])], [1, 2, 3, 4, 5, 6]);
 });
 
 test("Deep-link guard redirects disabled tiers to / and strips campaign_id when Tier 6 is hidden", () => {
@@ -172,16 +174,20 @@ test("AppState store enforces GDPR Art. 25 defaults, theme tokens, and tier-filt
   const initial = createInitialAppState();
   assert.equal(initial.themeMode, "light_plum");
   assert.equal(initial.locale, "ro");
-  assert.deepEqual([...initial.enabledTiers], [1]);
+  assert.deepEqual([...initial.enabledTiers], [1, 2, 3, 4, 5, 6]);
   assert.equal(initial.userSettings.share_location_on_map, false);
   assert.equal(initial.userSettings.is_public_account, false);
   assert.equal(initial.ticketClaims.ticket_id, null);
 
-  // Only Tier 1 (and required_tier=0) notifications count toward unread badge at N=1
-  const visibleAtTier1 = getVisibleNotifications(initial);
+  // Only Tier 1 (and required_tier=0) notifications count toward unread badge when narrowed to [1]
+  const tier1OnlyState = appStateReducer(initial, {
+    type: "SET_ENABLED_TIERS",
+    enabledTiers: [1],
+  });
+  const visibleAtTier1 = getVisibleNotifications(tier1OnlyState);
   assert.equal(visibleAtTier1.length, 1);
   assert.equal(visibleAtTier1[0].required_tier, 1);
-  assert.equal(getUnreadNotificationCount(initial), 1);
+  assert.equal(getUnreadNotificationCount(tier1OnlyState), 1);
 
   const expandedTiersState = appStateReducer(initial, {
     type: "SET_ENABLED_TIERS",

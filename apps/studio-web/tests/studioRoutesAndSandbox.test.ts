@@ -54,7 +54,7 @@ describe("Offline sandbox API routes & Modal/Supabase fallback", () => {
       enabledTiers: number[];
     };
     assert.equal(body.ok, true);
-    assert.deepEqual(body.enabledTiers, [1]);
+    assert.deepEqual(body.enabledTiers, [1, 2, 3, 4, 5, 6]);
   });
 
   it("enforces role gate on /api/studio/queue and /api/studio/swipe", async () => {
@@ -182,7 +182,7 @@ describe("Offline sandbox API routes & Modal/Supabase fallback", () => {
         sidecar_json: { disclosure_locked: boolean; burn_into_video: boolean };
       };
       assert.equal(editResp.status, "READY");
-      assert.equal(editResp.sidecar_json.disclosure_locked, false);
+      assert.equal(editResp.sidecar_json.disclosure_locked, true);
       assert.equal(editResp.sidecar_json.burn_into_video, false);
     }
 

@@ -412,13 +412,13 @@ describe("Tier 1 pipeline: WBT Studio swipe eligibility + /v1/recut-vibe", () =>
       direction: "up",
       actorRole: "wbt_ops",
       targetTrendId: "trend-dance-02",
-      enabledTiers: ENABLED_TIERS,
+      enabledTiers: [1],
     });
     assert.equal(swipe.ok, true);
     assert.equal(swipe.nextStatus, "RECUT_REQUESTED");
     assert.ok(swipe.recutRequest, "a recut request is constructed");
     assert.equal(swipe.recutRequest.target_trend_id, "trend-dance-02");
-    // Tier 6 campaigns stay suppressed while ENABLED_TIERS = [1].
+    // Tier 6 campaigns stay suppressed when evaluated with enabledTiers = [1].
     assert.equal(swipe.recutRequest.campaign_id, null);
     assert.equal(getRecutRequestedClips(swipe.clips).length, 1);
 

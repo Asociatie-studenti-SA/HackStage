@@ -2,7 +2,7 @@
   "name": "@stagebuddy/shared",
   "version": "1.0.0",
   "private": true,
-  "description": "StageBuddy shared theme tokens, ENABLED_TIERS gate, RO/EN copy and Tier 1 API contracts",
+  "description": "StageBuddy shared theme tokens, ENABLED_TIERS gate, RO/EN copy and Tier 1-6 API contracts",
   "type": "module",
   "engines": {
     "node": ">=22.18.0"
@@ -12,7 +12,12 @@
     "./theme/tokens": "./src/theme/tokens.ts",
     "./tiers": "./src/tiers/tiers.ts",
     "./i18n": "./src/i18n/index.ts",
-    "./contracts": "./src/contracts/index.ts"
+    "./contracts": "./src/contracts/index.ts",
+    "./map": "./src/map/index.ts",
+    "./stage": "./src/stage/index.ts",
+    "./ranks": "./src/ranks/index.ts",
+    "./food": "./src/food/index.ts",
+    "./partners": "./src/partners/index.ts"
   },
   "scripts": {
     "test": "node --test \"test/*.test.ts\"",

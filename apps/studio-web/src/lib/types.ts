@@ -75,7 +75,7 @@ export const CONTENT_LIMITS = Object.freeze({
   disclosureHashtags: ["#publicitate", "#ad"] as readonly string[],
 });
 
-export const ENABLED_TIERS: readonly number[] = Object.freeze([1]);
+export const ENABLED_TIERS: readonly number[] = Object.freeze([1, 2, 3, 4, 5, 6]);
 
 export interface StudioVideoClip {
   readonly id: string;

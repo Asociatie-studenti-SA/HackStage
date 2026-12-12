@@ -57,6 +57,7 @@ Difficulty 1 to 5. Default cross-platform dispatch command:
 | Wave 1 Start | Lock `docs/SPEC.md` (`S1..S11`) + root `package.json` + `tsconfig.base.json` (`PR #1`) | Enables parallel non-overlapping Tier 1 build across workers. |
 | Wave 1 Mid | Offload Robert, verify PRs #3–#11 locally, route `S3/S6/S8/S9/S10` to Alex (`default`) | Prevented worker OOM/freeze from simultaneous 5-judge panels (`DEC` backlog cleared). |
 | Wave 1 End -> Tier 2 | Merge all 10 Tier 1 implementation PRs (`S1..S10`, `9ef864c`), lock `docs/SPEC.md` Section 7 (`Hartă`, `S12..S15`), keep `ENABLED_TIERS=[1]` until Tier 1 (`S11`) + Tier 2 QA pass | Unblocks parallel Tier 2 build on idle workers while preserving zero overlap (`apps/studio-web` untouched; `S15` gated on `S12`). |
+| Waves 2–6 -> `S33` Ship | Lock `docs/SPEC.md` Sections 8–11 (`PR #14`, `PR #25`), verify & merge `S11`–`S32` (`32/32` subtasks), then integrate `@stagebuddy/shared` & promote `ENABLED_TIERS = [1, 2, 3, 4, 5, 6]` in `S33` | Ensures zero overlapping edits across parallel waves while delivering all 6 StageBuddy tiers cleanly on `main`. |
 
 ## 7. Subtasks
 
@@ -76,42 +77,45 @@ Difficulty 1 to 5. Default cross-platform dispatch command:
 | S12 | Tier 2 PostGIS map/friends migrations, Dijkstra Traseu, and Fog Engine (`packages/shared/src/map`) | backend | 4 | default | 1 | `34/34` map-schema + `34/34` map.test + `63/63` schema | #20 (`916d25f`) | `MERGED` |
 | S13 | Mobile Tab Hartă (Pages 5–7 MapLibre texture, Z-5>Z-3 safety pins, Skia fog, Storm, Share 9:16) | frontend | 4 | default | 1 | `28/28` map-screen pass, `63/63` mobile | #16 (`29a3282`) | `MERGED` |
 | S14 | Mobile Friends modal (AM/IO badges, pending/accepted/blocked, GDPR opt-in, <10m pin filter) | frontend | 3 | default | 1 | `10/10` friends pass, `check-invariants: OK` | #15 (`0421473`) | `MERGED` |
-| S15 | Supabase Tier 2 Edge Functions (venue-bundle, friends, location-heartbeat) & sandbox store | backend | 3 | default | 1 | In flight on `pitch-laptopbrm` (`TASK-54877762`) | - | `DISPATCHED` |
+| S15 | Supabase Tier 2 Edge Functions (venue-bundle, friends, location-heartbeat) & sandbox store | backend | 3 | default | 3 | `12/12` map-functions pass, `check-invariants: OK` | #33 (`e4962ed`) | `MERGED` |
 | S16 | Studio & Demo Dashboard live progress bar (review queue & demo flow progress) | frontend | 2 | default | 1 | `34/34` studio-web pass, `check-invariants: OK` | #17 (`b73efc2`) | `MERGED` |
 | S17 | Tier 3 Pe scenă PostGIS/SQL schema, weather cache, sentiment rules, and <=2.5 Hz lightshow | backend | 4 | default | 1 | `23/23` stage-schema + `24/24` stage.test + `63/63` schema | #23 (`ed598ed`) | `MERGED` |
-| S18 | Mobile Tab Pe scenă (Page 2 LIVE ACUM hero, 2 camere, numberless split bar, Urmează:, Lightshow) | frontend | 4 | default | 1 | In flight on `frontend-robert--s3` (`TASK-b2829ea1`) | - | `CLAIMED` |
+| S18 | Mobile Tab Pe scenă (Page 2 LIVE ACUM hero, 2 camere, numberless split bar, Urmează:, Lightshow) | frontend | 4 | default | 1 | `22/22` stage-screen pass, `check-invariants: OK` | #26 (`72f040e`) | `MERGED` |
 | S19 | Supabase Tier 3 Edge Functions (stage-schedule, stage-vote, lightshow-cue, stage-weather) | backend | 3 | default | 1 | `23/23` stage-functions pass, `check-invariants: OK` | #24 (`85d2dc4`) | `MERGED` |
 | S20 | Tier 4 Clasament schema (<18 RLS), IEEE-754 scoring, 10-board model, and 5-layer anti-fraud | backend | 4 | default | 1 | `11/11` ranks-schema + `16/16` ranks.test + `63/63` schema | #19 (`f07f0ab`) | `MERGED` |
 | S21 | Mobile Tab Clasament (Page 3 Azi/Săptămâna/Total, Gold/Silver/Bronze, 10-board FlashList v2) | frontend | 4 | default | 1 | `8/8` ranks-screen pass, `check-invariants: OK` | #22 (`7b93553`) | `MERGED` |
-| S22 | Supabase Tier 4 Edge Functions (leaderboards, creator-sync) & offline sandbox store | backend | 3 | default | 1 | In flight on `cfo-desktop-nepnl4e--s3` (`TASK-9ff22e1e`) | - | `CLAIMED` |
+| S22 | Supabase Tier 4 Edge Functions (leaderboards, creator-sync) & offline sandbox store | backend | 3 | default | 1 | `15/15` ranks-functions pass, `check-invariants: OK` | #27 (`361020b`) | `MERGED` |
 | S23 | Python Stage & Leaderboard worker (5s vote drainer, 15m weather poller, Hot/Warm/Cold sync) | ai-worker | 3 | default | 1 | `15/15` unittest pass, `check-invariants: OK` | #21 (`6965412`) | `MERGED` |
-| S24 | Tier 5 Mâncare schema (11%/21% VAT, 18+ lock, wallets/ledger, safety/outbreak) & QR engine | backend | 4 | default | 0 | Assigned -> `pitch-laptopbrm` (Tier 5 Wave 6) | - | `QUEUED` |
-| S25 | Mobile Tab Mâncare (Page 1, 1-vendor cart, Dual Pay, 118B White Island QR, +1h/+6h Safety) | frontend | 5 | default | 0 | Assigned -> `pitch-laptopbrm` (Tier 5 Wave 6) | - | `QUEUED` |
-| S26 | Supabase Tier 5 Edge Functions (food-menu, food-order, food-qr-redeem, food-safety-report) | backend | 3 | default | 0 | Assigned -> `pitch-laptopbrm` (Tier 5 Wave 6) | - | `QUEUED` |
-| S27 | Mobile Vendor KDS Scanner (`app/vendor-scan.tsx`, VisionCamera QR, 18+ Amber non-dismissible) | frontend | 4 | default | 0 | Assigned -> `frontend-robert` (Tier 5 Wave 6) | - | `QUEUED` |
-| S28 | Tier 6 Colaborări schema (DSA Art. 28, <18 alcohol RLS, escrow) & 3-tier ranker | backend | 4 | default | 0 | Assigned -> `frontend-robert` (Tier 6 Wave 6) | - | `QUEUED` |
-| S29 | Mobile Tab Colaborări (Page 4 cards, CERINȚE, 306px CTA -> Acasă, <500ms YT Bio-Code) | frontend | 4 | default | 0 | Assigned -> `frontend-robert` (Tier 6 Wave 6) | - | `QUEUED` |
-| S30 | Supabase Tier 6 Edge Functions (brand-campaigns, youtube-verify, campaign-claim, campaign-escrow) | backend | 3 | default | 0 | Assigned -> `cfo-desktop-nepnl4e` (Tier 6 Wave 6) | - | `QUEUED` |
-| S31 | Python Outbreak Detector (Binomial/CUSUM/Fisher + Brief) & Escrow/Vision Auditor | ai-worker | 4 | default | 0 | Assigned -> `cfo-desktop-nepnl4e` (Tier 5/6 Wave 6) | - | `QUEUED` |
-| S32 | Ops Web Console (`/ops` Venue Bundle preview, Food Safety Stall Halt/Clearance, Escrow audit) | frontend | 3 | default | 0 | Assigned -> `cfo-desktop-nepnl4e` (Tier 5/6 Wave 6) | - | `QUEUED` |
+| S24 | Tier 5 Mâncare schema (11%/21% VAT, 18+ lock, wallets/ledger, safety/outbreak) & QR engine | backend | 4 | default | 2 | `15/15` food-schema + `13/13` food.test + `91/91` schema | #34 (`e0582f7`) | `MERGED` |
+| S25 | Mobile Tab Mâncare (Page 1, 1-vendor cart, Dual Pay, 118B White Island QR, +1h/+6h Safety) | frontend | 5 | default | 2 | `8/8` food-screen pass, `check-invariants: OK` | #35 (`a8784b9`) | `MERGED` |
+| S26 | Supabase Tier 5 Edge Functions (food-menu, food-order, food-qr-redeem, food-safety-report) | backend | 3 | default | 1 | `30/30` food-functions pass, `check-invariants: OK` | #32 (`e174d31`) | `MERGED` |
+| S27 | Mobile Vendor KDS Scanner (`app/vendor-scan.tsx`, VisionCamera QR, 18+ Amber non-dismissible) | frontend | 4 | claude-sonnet-5.5 | 3 | `15/15` vendor-scan pass, `check-invariants: OK` | #37 (`b95ff51`) | `MERGED` |
+| S28 | Tier 6 Colaborări schema (DSA Art. 28, <18 alcohol RLS, escrow) & 3-tier ranker | backend | 4 | default | 1 | `18/18` partners-schema + `35/35` partners.test + `63/63` schema | #31 (`06e0366`) | `MERGED` |
+| S29 | Mobile Tab Colaborări (Page 4 cards, CERINȚE, 306px CTA -> Acasă, <500ms YT Bio-Code) | frontend | 4 | default | 3 | `8/8` partners-screen pass, `check-invariants: OK` | #36 (`5b7f0b7`) | `MERGED` |
+| S30 | Supabase Tier 6 Edge Functions (brand-campaigns, youtube-verify, campaign-claim, campaign-escrow) | backend | 3 | default | 1 | `20/20` partners-functions pass, `check-invariants: OK` | #30 (`873bcdc`) | `MERGED` |
+| S31 | Python Outbreak Detector (Binomial/CUSUM/Fisher + Brief) & Escrow/Vision Auditor | ai-worker | 4 | default | 1 | `12/12` unittest pass, `check-invariants: OK` | #28 (`1c7b89d`) | `MERGED` |
+| S32 | Ops Web Console (`/ops` Venue Bundle preview, Food Safety Stall Halt/Clearance, Escrow audit) | frontend | 3 | default | 1 | `43/43` studio-web pass, `check-invariants: OK` | #29 (`1bc8d13`) | `MERGED` |
+| S33 | Final All-Tiers Integration (`@stagebuddy/shared` 9-module barrel, `ENABLED_TIERS=[1..6]`, `/ops` nav, all-tiers E2E) | orchestrator | 3 | direct | 1 | `665/665` Node + `82` Python (`1` skip: OpenCV) + `check-invariants: OK` | Pending PR | `IN_PROGRESS` |
 
 ## 8. Judge Scores & Verification Log
 
-- **`S4` (PR #2) Remote 5-Judge Panel (`r-s4-1`):** `8.5, 8.0, 9.0, 9.0, 8.5` -> avg **`8.60/10`** (`PASS`). Minor non-blocking polish items logged: `check-invariants.mjs` regex tuning (`#408/#add` strings & decomposed cedilla), `@stagebuddy/shared/*` TS path alias.
-- **Full `main` Regression (`9ef864c`, after PR #11 merge):**
+- **`S4` (PR #2) Remote 5-Judge Panel (`r-s4-1`):** `8.5, 8.0, 9.0, 9.0, 8.5` -> avg **`8.60/10`** (`PASS`).
+- **All-Tiers Integration Verification (`integrator/s33-all-tiers-unlock`, `32/32 + S33`):**
   - `node scripts/check-invariants.mjs`: `OK (6 invariants)`
-  - `node --test packages/shared/test/*.test.*`: `73/73 pass`
-  - `node --test supabase/tests/schema.test.mjs`: `63/63 pass`
-  - `node --test supabase/tests/functions.test.mjs`: `13/13 pass`
-  - `node --test apps/mobile/tests/*.test.ts`: `25/25 pass`
-  - `node --test apps/studio-web/tests/*.test.*`: `16/16 pass`
-  - `python3 -m unittest discover -s services/ai-worker/tests -p 'test_*.py'`: `Ran 55 tests, OK (skipped=1: OpenCV not installed)`
+  - `node --test packages/shared/test/*.test.*`: `195/195 pass`
+  - `node --test apps/mobile/tests/*.test.*`: `124/124 pass`
+  - `node --test apps/studio-web/tests/*.test.*`: `43/43 pass`
+  - `node --test supabase/tests/*.test.*`: `277/277 pass`
+  - `node --test tests/e2e/*.test.*`: `26/26 pass` (`tier1-pipeline` 20 + `all-tiers-pipeline` 6)
+  - `python3 -m unittest discover -s services/ai-worker/tests -p 'test_*.py'`: `Ran 82 tests, OK (skipped=1: OpenCV not installed)`
 
 ## 9. Timeline
 
 - **2026-12-12 10:22 EET:** Bootstrapped `Asociatie-studenti-SA/HackStage` on `main` with zero pre-written code, extracted architecture docs & 7 StageBuddy design skills.
 - **2026-12-12 10:36 EET:** Locked Tier 1 `docs/SPEC.md` + root workspace (`PR #1`).
 - **2026-12-12 14:26 EET:** Merged `S4` (#2), `S5` (#3), `S1` (#4), `S2` (#5), `S7` (#6) onto `main` (`812e245`).
-- **2026-12-12 14:44 EET:** Restarted Swarm Hub (`10.192.183.51:8787`); all 3 workers (`frontend-robert`, `cfo-desktop-nepnl4e`, `pitch-laptopbrm`) online (`29` free slots).
-- **2026-12-12 14:46 EET:** Verified & squash-merged `S8` (#7), `S9` (#8), `S6` (#9), `S3` (#10), `S10` (#11) -> **`S1`–`S10` 100% merged on `main` (`9ef864c`)**, `190/190` Node tests + `55` Python tests green.
-- **2026-12-12 14:48 EET:** Saved progress checkpoint & locked `docs/SPEC.md` Section 7 (Tier 2 `Hartă`, `S12`–`S15`) via `orchestrator/checkpoint-t1-and-t2-spec`.
+- **2026-12-12 14:44 EET:** Restarted Swarm Hub (`10.192.183.51:8787`); all 3 workers (`frontend-robert`, `cfo-desktop-nepnl4e`, `pitch-laptopbrm`) online.
+- **2026-12-12 14:46 EET:** Verified & squash-merged `S8` (#7), `S9` (#8), `S6` (#9), `S3` (#10), `S10` (#11) -> Tier 1 core merged on `main` (`9ef864c`).
+- **2026-12-12 14:48 EET:** Saved checkpoint & locked `docs/SPEC.md` Section 7 (Tier 2 `Hartă`, `PR #12`).
+- **2026-12-12 15:05–15:39 EET:** Completed Tier 1 E2E (`S11` #13), locked Tiers 3–6 specs (`PR #14`, `PR #25`), and verified/merged Tiers 2–4 (`S12` #20, `S13` #16, `S14` #15, `S15` #33, `S16` #17, `S17` #23, `S18` #26, `S19` #24, `S20` #19, `S21` #22, `S22` #27, `S23` #21) plus `S26` (#32), `S28` (#31), `S30` (#30), `S31` (#28), `S32` (#29).
+- **2026-12-12 15:41–16:25 EET:** Verified & merged final Wave 6 subtasks (`S24` #34, `S25` #35, `S29` #36, `S27` #37 -> **`32/32` subtasks COMPLETE** at `b95ff51`), unified `@stagebuddy/shared` 9-module barrel, unlocked `ENABLED_TIERS = [1, 2, 3, 4, 5, 6]`, and added `tests/e2e/all-tiers-pipeline.test.mjs` (`S33`).

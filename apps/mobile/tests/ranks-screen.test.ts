@@ -67,8 +67,8 @@ function collectFiles(dir: string): string[] {
   return results;
 }
 
-test("ENABLED_TIERS stays [1] and /ranks route guard redirects until Tier 4 unlocks", () => {
-  assert.deepEqual([...ENABLED_TIERS], [1]);
+test("ENABLED_TIERS unlocks [1..6] and /ranks route guard redirects until Tier 4 unlocks", () => {
+  assert.deepEqual([...ENABLED_TIERS], [1, 2, 3, 4, 5, 6]);
   assert.equal(getRouteGuardRedirect("/ranks", [1]), "/");
   assert.equal(getRouteGuardRedirect("/(tabs)/ranks", [1, 2, 3]), "/");
   assert.equal(getRouteGuardRedirect("/ranks", [1, 2, 3, 4]), null);
