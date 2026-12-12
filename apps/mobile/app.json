@@ -7,6 +7,9 @@
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
+    "experiments": {
+      "tsconfigPaths": false
+    },
     "runtimeVersion": {
       "policy": "appVersion"
     },
@@ -66,7 +69,9 @@
         {
           "merchantIdentifier": "merchant.ro.stagebuddy.app"
         }
-      ]
+      ],
+      "./plugins/with-no-tapandpay.js",
+      "./plugins/with-gradle-heap.js"
     ]
   }
 }
