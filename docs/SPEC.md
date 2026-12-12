@@ -309,3 +309,47 @@ Mobile map rendering (`apps/mobile/app/(tabs)/map.tsx` + `src/features/map/**`) 
 - **Schema (`supabase/migrations/202612124*.sql`):** `leaderboard_snapshots` (with `< 18` alcohol-hide RLS), `creator_external_accounts`, `clip_fraud_reviews`.
 - **Edge Functions (`S22`):** `GET /functions/v1/leaderboards`, `POST /functions/v1/creator-sync`.
 - **Python Worker (`S23`, `services/ai-worker/stage_worker/`):** 5s Redis-stream vote drainer, 15m Costinești weather poller (`weather_costinesti.json`), and Hot/Warm/Cold leaderboard sync scheduler (`unittest` offline sandbox compatible).
+
+---
+
+## 10. Tier 5 — Mâncare (Page 1, White Island QR, Vendor KDS & `+1h`/`+6h` Safety)
+
+> **Source Authority:** Reconciled from [docs/architecture/03_TAB4_LEADERBOARDS_TAB5_FOOD_SAFETY_TAB6_BRAND_PARTNERS.md](architecture/03_TAB4_LEADERBOARDS_TAB5_FOOD_SAFETY_TAB6_BRAND_PARTNERS.md), `.agents/skills/02-festival-food-and-qr-pickup/SKILL.md`, `.agents/skills/05-rating-and-live-sentiment/SKILL.md`, and `Ecrane_editabile_Canva.pptx.pdf` Page 1.
+
+### 10.1 Page 1 Discovery, `1 Order = 1 Vendor`, Dual Payment & Legal Locks (`apps/mobile/app/(tabs)/food.tsx`)
+- `ENABLED_TIERS` stays `[1]` on `main` until progressive Tier QA gates pass (`1 -> 2 -> 3 -> 4 -> 5`).
+- **Page 1 Layout (`StyleSheet.create` + `packages/shared` tokens ONLY):** Search bar (`Caută restaurant sau preparat`), cuisine pills (`% Oferte | Chinezesc | Tradițional | Vegan`), `Oferte în festival` (`Vezi toate >`), white vendor cards (`★ 4,6 · 20–25 min · Zona A`, `Meniu >`), and 2-column `#4A2552` SKU tiles (`-15%` `#DF2349` pill, bold price + strikethrough, orchid `+` button). Strictly enforces **`1 order = 1 vendor`** atomicity (tapping `+` on a different vendor asks to start a separate order) and reveals a `< 8m` 3-stall Load Shedding strip when a vendor's wait exceeds `35m`.
+- **Mandatory Fiscal & Minor Locks:**
+  - Dual VAT (`Legea 141/2025`): `11%` food/water vs `21%` alcohol, energy drinks, and CN `2202` sodas.
+  - Paperless receipt default OFF (`Tipărește bon fiscal: false`, `Legea 317/2024`).
+  - **3-Layer 18+ Lock (`Legea 61/1991` & `Legea 42/2024`):** Blocks **BOTH alcohol AND energy drinks** (`is_alcohol || is_energy_drink`) for `< 18` minors & unverified Guests at: (1) menu render (`55%` dimmed tile + `🔒 18+`), (2) server `POST /functions/v1/food-order` RPC (`403 AGE_18_REQUIRED`), and (3) vendor scanner `age_check_required` bit.
+- **Dual Payment Rail (`PaymentRailAdapter`):** Bank Card (`Stripe` test / `BT iPay` + `RoPay`, 2-phase manual auth/capture with `180s` `0 RON` auto-void) + Cashless Wristband Cloud Pre-Order Pocket (`0.00 RON` fee, integer `bani` double-entry ledger `wristband_wallets` + `wallet_ledger_entries`).
+
+### 10.2 `< 1s` White Island QR (`118 B`), Vendor KDS (`vendor-scan.tsx`) & `+1h`/`+6h` Safety Funnel
+- **Compact `118-Byte` Base45 Ed25519 QR (`45×45` Version 7 ECC-M):** `54 B` payload (`ver_flags` incl. `age_check_required` & `lane_id`, `kid`, `order_id`, `vendor_id`, `user_id`, `items_hash`, `nonce`, `exp`) + `64 B` Ed25519 signature; `#FFFFFF` **White Island** (`>= 24 pt` & `>= 4.0`-mod quiet zone, `10 pt` Hour Color Bar, `15s` TOTP ring, cached numeric `expo-brightness` -> `1.0` and explicit float restore on close).
+- **Vendor KDS (`apps/mobile/app/vendor-scan.tsx`):** Role-gated VisionCamera `['qr-code']` only (`'preview'` res, `1,200 ms` lock, `56 pt` torch, manual `#408`), offline 32-byte Ed25519 verify + SQLite `redeemed_nonces` burn, static non-strobing GREEN/AMBER/RED floods where **AMBER `VERIFICĂ BRĂȚARA 18+` blocks auto-dismiss**.
+- **`+1h`/`+6h` Biological Surveillance Funnel & 3-Signal Outbreak Engine:**
+  - `+1h` sheet: `👍` closes in `< 850 ms`; `👎` opens 5 structured `{ ro, en }` issue pills (zero free-text). Selecting Stomach pain/nausea reveals Stage 3 with **Zero-Consent `Cel mai apropiat Punct Medical` CTA**, `< 300 KB` EXIF-stripped photo, and **unchecked-by-default GDPR Art. 9 checkbox**.
+  - `+6h / 10:00 AM`: silent in-app wellness card (`0` OS push slots).
+  - Strictly `1` report per `QR_SCANNED_COMPLETED` order (`COUNT(DISTINCT user_id)`) feeding Signal A (Dynamic Exact Binomial), Signal B (Poisson CUSUM), and Signal C (2×2 Fisher's Exact Co-Exposure); requires 1-tap Ops confirmation before stall halt + `<= 4°C` fridge probe clearance.
+
+### 10.3 Tier 5 Schema (`supabase/migrations/202612125*.sql`) & Edge Functions (`S26`)
+- **Tables:** `food_vendors`, `food_menu_items` (`vat_rate CHECK (vat_rate IN (11, 21))`, `is_alcohol`, `is_energy_drink`), `wristband_wallets`, `wallet_ledger_entries`, `food_orders` (`lane_id`, `status`, `items_hash`, `nonce`, `qr_payload`), `food_order_items`, `food_safety_reports`, `stall_outbreak_alerts`.
+- **Edge Functions:** `GET /functions/v1/food-menu`, `POST /functions/v1/food-order`, `POST /functions/v1/food-qr-redeem`, `POST /functions/v1/food-safety-report` (offline sandbox fallbacks).
+
+---
+
+## 11. Tier 6 — Colaborări (Page 4 Brand Partners, `<500 ms` YT Bio-Code & Escrow)
+
+> **Source Authority:** Reconciled from [docs/architecture/03_TAB4_LEADERBOARDS_TAB5_FOOD_SAFETY_TAB6_BRAND_PARTNERS.md](architecture/03_TAB4_LEADERBOARDS_TAB5_FOOD_SAFETY_TAB6_BRAND_PARTNERS.md), `.agents/skills/06-brand-partner-offer-cards/SKILL.md`, and `Ecrane_editabile_Canva.pptx.pdf` Page 4.
+
+### 11.1 Page 4 Cards, 3-Tier Ranker, DSA Art. 28 & Bio-Code (`apps/mobile/app/(tabs)/partners.tsx`, `packages/shared/src/partners/`)
+- **Page 4 UI (`StyleSheet.create` + `packages/shared` tokens ONLY):** `Toate | TikTok | Instagram | YouTube` filter strip -> clean `#FFFFFF` cards (brand logo plate, Brand + platform, right-aligned **`până la X € / 10K vizualizări`**, `#F6F5FA` **`CERINȚE`** well w/ upfront `#publicitate`), `Salvează` (`saved_brand_campaigns`) + `Vezi detalii` row; Detail/Escrow sheet w/ stacked **`306 px` `52 pt` `Aplică și filmează →`** deep-linking `stagebuddy://create?campaign_id={id}` (pre-locking `@brand`, `#publicitate #ad`, `TIER_A_BRAND_AD` or Voice Only), `useLayoutState` Escrow/Vision drawer, and `< 500 ms` YouTube Bio-Code Sheet (`SB-XXXX` via Edge Function, zero `EXPO_PUBLIC_` keys).
+- **3-Tier Lexicographic Ranker:** Tier 1 (`100–200` 100% Qualified), Tier 2 (`10–99` Stretch below `Aproape deblocat` w/ exact unlock delta), Tier 3 (`0–9.99` Locked + `<1k`/`<18` Micro-Perks).
+- **Legal & Commercial Guardrails:** 4 anti-fake baselines (`followers >= 1000`, `10-video median_views >= 300`, `engagement_rate >= 3.0%`, `>= 3 posts/90d`); **EU DSA Art. 28 double-blind `age_tier` (`18_PLUS_VERIFIED` — zero self-declared checkboxes)**; **server RLS hides alcohol campaigns (`Ursus`) from `< 18` attendees (`Legea 148/2000`)**; atomic `slots_remaining` + `24h` claim TTL; competitor-exclusion Vision guard; `OUG 18/2026` anti-greenwashing; `Legea 363/2007` `#publicitate`; `CNA 116/2026` notice for `>= 100k`; and T+24/48/72h SHA-256 `campaign_escrow_ledger` (`10%` Art. 114 withholding vs PFA/SRL B2B).
+
+### 11.2 Tier 6 Schema (`supabase/migrations/202612126*.sql`), Edge Functions (`S30`), Worker (`S31`) & Ops Console (`S32`)
+- **Tables:** `brand_campaigns` (with server RLS hiding alcohol from `< 18`), `saved_brand_campaigns`, `creator_verifications`, `campaign_claims`, `campaign_escrow_ledger`.
+- **Edge Functions (`S30`):** `GET /functions/v1/brand-campaigns`, `POST /functions/v1/youtube-verify`, `POST /functions/v1/campaign-claim`, `GET/POST /functions/v1/campaign-escrow`.
+- **Python Worker (`S31`, `services/ai-worker/safety_escrow_worker/`):** 3-Signal Food Safety Outbreak Detector + PII-stripped Inspector Triage Brief + Brand Competitor Vision & T+24/48/72h Escrow auditor (`unittest` offline).
+- **Ops Web Console (`S32`, `apps/studio-web/app/ops/**`):** `/ops` console for Venue Bundle preview, 1-tap Food Safety Stall Halt + `<= 4°C` clearance, and Brand Escrow audit ledger.
