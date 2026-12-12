@@ -6,7 +6,7 @@ The orchestrator re-reads this file at the start of every cycle to track progres
 ## 1. What This Repo Is
 
 Target project: **StageBuddy (`stagebuddy://`) — HACKSTAGE 2026 Content & Production (Official Jackpot) unified AI festival companion app (React Native 0.88 / Expo SDK 58 + Next.js Studio + Supabase + Upstash + Modal AI Worker + Cloudflare R2), shipped sequentially in strict client-value tiers (`Tier 1 -> Tier 6`) with unfinished tabs hidden via `ENABLED_TIERS`.**
-Shared contract: [docs/SPEC.md](docs/SPEC.md) *(to be created and merged before Wave 1 dispatch)*
+Shared contract: [docs/SPEC.md](docs/SPEC.md)
 Master constitution & architecture: [docs/STAGEBUDDY_CONSTITUTION.md](docs/STAGEBUDDY_CONSTITUTION.md) and [docs/architecture/00_MASTER_SYSTEM_ARCHITECTURE.md](docs/architecture/00_MASTER_SYSTEM_ARCHITECTURE.md)
 Built by a multi-laptop AI swarm coordinated through `hackathon-swarm-mcp`.
 
@@ -15,9 +15,9 @@ Built by a multi-laptop AI swarm coordinated through `hackathon-swarm-mcp`.
 | Laptop | OS | Role | Agent ID | AI CLI | Parallel Slots |
 |---|---|---|---|---|---|
 | Laptop 1 (`krookzho`) | Ubuntu Linux | orchestrator | `orchestrator-krookzho` | Antigravity / Swarm CLI | coordination + merge |
-| Worker 1 | Ubuntu | dynamic (`auto`) | `<discovered via runners.mjs>` | `kiro-cli` | dynamic (1.5 GB RAM reserved) |
-| Worker 2 | Ubuntu | dynamic (`auto`) | `<discovered via runners.mjs>` | `kiro-cli` | dynamic (1.5 GB RAM reserved) |
-| Worker 3 | Ubuntu | dynamic (`auto`) | `<discovered via runners.mjs>` | `kiro-cli` | dynamic (1.5 GB RAM reserved) |
+| Worker 1 (`robert`) | Ubuntu Linux | worker (`frontend` slot pool) | `frontend-robert` | `kiro-cli` | dynamic: 10/16 (7.6 GB free, 1.5 GB reserved) |
+| Worker 2 (`desktop-nepnl4e`) | Windows | worker (`cfo` slot pool) | `cfo-desktop-nepnl4e` | `kiro-cli` | dynamic (unblocked via `DEC-1b683290`) |
+| Worker 3 | Ubuntu | worker (pending join) | `<discovered via runners.mjs>` | `kiro-cli` | dynamic (1.5 GB RAM reserved) |
 
 Actual machine capabilities, free RAM, and slot counts come from `node orchestrator/runners.mjs`.
 
@@ -37,15 +37,15 @@ Difficulty 1 to 5, rounded up when unsure.
 
 | Difficulty | Typical work | Worker model tier | Judge model |
 |---|---|---|---|
-| 1-2 | config, copy, small static page | Haiku class | Sonnet class |
-| 3 | feature with tests | Sonnet class | Sonnet class |
-| 4-5 | core logic, data, security, integration | Opus class | Sonnet class, senior judge on Opus |
+| 1-2 | config, copy, small static page | Haiku class (`claude-haiku-5.5`) | Sonnet class (`claude-sonnet-5.5`) |
+| 3 | feature with tests | Sonnet class (`claude-sonnet-5.5`) | Sonnet class (`claude-sonnet-5.5`) |
+| 4-5 | core logic, data, security, integration | Opus class (`claude-opus-5.5`) | Sonnet class, senior judge on Opus |
 
 Exact model IDs come from each runner's `RUNNER_ONLINE` / `RUNNER_MODELS` reports.
 
 ## 5. Budget
 
-- Coordinator credit cap: `~100 credits` (confirm with user). Workers spend their own credits.
+- Coordinator credit cap: `100 credits`. Workers spend their own credits.
 - Offload 5-judge panels to worker runners by default; warn at 70% coordinator budget.
 
 | Item | Credits |
@@ -56,13 +56,24 @@ Exact model IDs come from each runner's `RUNNER_ONLINE` / `RUNNER_MODELS` report
 
 | When | Decision | Why |
 |---|---|---|
-| (start) | Bootstrap zero-code Minute-0 baseline (`ORCHESTRATOR_README.md`, `.gitignore`, `docs/`, `.agents/skills/`) | Satisfies HACKSTAGE 2026 zero-pre-code rule; next step merges `docs/SPEC.md` + shared project config before Wave 1 dispatch. |
+| Minute 0 | Bootstrap zero-code baseline (`ORCHESTRATOR_README.md`, `.gitignore`, `docs/`, `.agents/skills/`) | Satisfies HACKSTAGE 2026 zero-pre-code rule. |
+| Wave 1 Start | Lock `docs/SPEC.md` + `package.json` + `tsconfig.base.json` before worker dispatch; split Tier 1 into Wave 1A (`S1..S6, S10`) + Wave 1B (`S7..S9`) + Wave 1C (`S11`) | Allows all 7 Wave 1A subtasks to build in parallel against one contract while keeping `S7..S9` blocked only on `S1`/`S4` merges. |
 
 ## 7. Subtasks
 
 | ID | Title | Owner | Difficulty | Model | Tries | Score | PR | Status |
 |---|---|---|---|---|---|---|---|---|
-| (none yet) | | | | | | | | |
+| S1 | Shared theme tokens, Tier gate, RO/EN copy, and Tier 1 Zod/TS contracts | backend | 4 | claude-opus-5.5 | 0 | - | - | queued |
+| S2 | Supabase Tier 1 Postgres/PostGIS migrations, RLS, auth hook, and seed | backend | 4 | claude-opus-5.5 | 0 | - | - | queued |
+| S3 | Supabase Tier 1 Edge Functions and deterministic sandbox store | backend | 4 | claude-opus-5.5 | 0 | - | - | queued |
+| S4 | Hour-2 EAS Dev Build manifest lock and static invariant checker | backend | 3 | claude-sonnet-5.5 | 0 | - | - | queued |
+| S5 | Modal Agent 1 6h trend scanner and trends_playbook.md synthesizer | ai-worker | 4 | claude-opus-5.5 | 0 | - | - | queued |
+| S6 | Modal Agent 2 <25s Hybrid Auto-Editor FastAPI service and NVENC pipeline | ai-worker | 5 | claude-opus-5.5 | 0 | - | - | queued |
+| S7 | Mobile root layout, adaptive FloatingPillDock, and JIT ticket sheet | frontend | 4 | claude-opus-5.5 | 0 | - | - | blocked (S1,S4) |
+| S8 | Mobile global modals Setări (Page 10) and Notificări (Page 11) | frontend | 4 | claude-opus-5.5 | 0 | - | - | blocked (S1,S4,S7) |
+| S9 | Mobile Tab Acasă (Feed Page 8, Template-uri Page 9, 3s Export & Stepper) | frontend | 5 | claude-opus-5.5 | 0 | - | - | blocked (S1,S4,S7) |
+| S10 | Next.js /studio WBT Artist Swipe Deck and /demo live judge mirror | frontend | 3 | claude-sonnet-5.5 | 0 | - | - | queued |
+| S11 | End-to-end Tier 1 pipeline integration suite and root README.md | integrator | 3 | claude-sonnet-5.5 | 0 | - | - | blocked (S1..S10) |
 
 ## 8. Judge Scores
 
@@ -71,3 +82,4 @@ Exact model IDs come from each runner's `RUNNER_ONLINE` / `RUNNER_MODELS` report
 ## 9. Timeline
 
 - 2026-12-12 10:22 EET (Minute 0): Bootstrapped `Asociatie-studenti-SA/HackStage` on `main` with zero pre-written code, extracted architecture blueprints, UI mockups, and 7 StageBuddy design skills.
+- 2026-12-12 10:36 EET: Unblocked Windows worker `cfo-desktop-nepnl4e` (`DEC-1b683290`) and authored `docs/SPEC.md` + root workspace config (`orchestrator/spec-tier1`).
