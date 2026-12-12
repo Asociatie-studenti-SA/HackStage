@@ -4,7 +4,17 @@ import {
   DEFAULT_THEME_MODE,
   DOCK_DISPLAY_ORDER,
   ENABLED_TIERS,
+  HOME_ROUTE,
+  TAB_DEFINITIONS,
+  filterByRequiredTier,
+  getDockTabs,
+  getRouteGuardRedirect,
+  getRouteTier,
+  getTabHref,
   getThemeTokens,
+  isRequiredTierVisible,
+  normalizeRoutePath,
+  resolveCampaignId,
 } from "./sharedFallback.mjs";
 
 export const INITIAL_TAB_ROUTE = "index";
@@ -23,86 +33,32 @@ export const DOCK_GEOMETRY = Object.freeze({
   inactiveOpacity: 0.94,
 });
 
-export const TAB_SCREEN_DEFINITIONS = Object.freeze([
-  Object.freeze({
-    tier: 6,
-    routeName: "partners",
-    hrefPath: "/partners",
-    iconName: "handshake",
-    label: Object.freeze({
-      ro: COPY_DICTIONARY.ro.tabs.partners,
-      en: COPY_DICTIONARY.en.tabs.partners,
-    }),
+const ICON_BY_TIER = Object.freeze({
+  1: "home",
+  2: "map",
+  3: "mic",
+  4: "trophy",
+  5: "utensils",
+  6: "handshake",
+});
+
+export const TAB_SCREEN_DEFINITIONS = Object.freeze(
+  DOCK_DISPLAY_ORDER.map((tier) => {
+    const def = TAB_DEFINITIONS[tier];
+    return Object.freeze({
+      tier,
+      routeName: def.routeName,
+      hrefPath: def.path,
+      iconName: ICON_BY_TIER[tier],
+      label: Object.freeze({
+        ro: COPY_DICTIONARY.ro.tabs[def.routeName],
+        en: COPY_DICTIONARY.en.tabs[def.routeName],
+      }),
+    });
   }),
-  Object.freeze({
-    tier: 4,
-    routeName: "ranks",
-    hrefPath: "/ranks",
-    iconName: "trophy",
-    label: Object.freeze({
-      ro: COPY_DICTIONARY.ro.tabs.ranks,
-      en: COPY_DICTIONARY.en.tabs.ranks,
-    }),
-  }),
-  Object.freeze({
-    tier: 2,
-    routeName: "map",
-    hrefPath: "/map",
-    iconName: "map",
-    label: Object.freeze({
-      ro: COPY_DICTIONARY.ro.tabs.map,
-      en: COPY_DICTIONARY.en.tabs.map,
-    }),
-  }),
-  Object.freeze({
-    tier: 1,
-    routeName: "index",
-    hrefPath: "/",
-    iconName: "home",
-    label: Object.freeze({
-      ro: COPY_DICTIONARY.ro.tabs.index,
-      en: COPY_DICTIONARY.en.tabs.index,
-    }),
-  }),
-  Object.freeze({
-    tier: 5,
-    routeName: "food",
-    hrefPath: "/food",
-    iconName: "utensils",
-    label: Object.freeze({
-      ro: COPY_DICTIONARY.ro.tabs.food,
-      en: COPY_DICTIONARY.en.tabs.food,
-    }),
-  }),
-  Object.freeze({
-    tier: 3,
-    routeName: "stage",
-    hrefPath: "/stage",
-    iconName: "mic",
-    label: Object.freeze({
-      ro: COPY_DICTIONARY.ro.tabs.stage,
-      en: COPY_DICTIONARY.en.tabs.stage,
-    }),
-  }),
-]);
+);
 
 const TAB_BY_TIER = new Map(TAB_SCREEN_DEFINITIONS.map((tab) => [tab.tier, tab]));
-
-const ROUTE_REQUIRED_TIER = new Map([
-  ["", 1],
-  ["/", 1],
-  ["/index", 1],
-  ["/create", 1],
-  ["/map", 2],
-  ["/friends", 2],
-  ["/stage", 3],
-  ["/ranks", 4],
-  ["/food", 5],
-  ["/vendor-scan", 5],
-  ["/partners", 6],
-  ["/settings", 0],
-  ["/notifications", 0],
-]);
 
 export function normalizeEnabledTiers(tiers) {
   if (!Array.isArray(tiers) || tiers.length === 0) {
@@ -123,11 +79,8 @@ export function normalizeEnabledTiers(tiers) {
 }
 
 export function isTierEnabled(tier, enabledTiers = ENABLED_TIERS) {
-  if (tier === 0) {
-    return true;
-  }
   const normalized = normalizeEnabledTiers(enabledTiers);
-  return normalized.includes(tier);
+  return isRequiredTierVisible(tier, normalized);
 }
 
 export function getEnabledTabsInDisplayOrder(enabledTiers = ENABLED_TIERS) {
@@ -145,11 +98,8 @@ export function getEnabledTabsInDisplayOrder(enabledTiers = ENABLED_TIERS) {
 }
 
 export function getVisibleDockTabs(enabledTiers = ENABLED_TIERS) {
-  const enabledTabs = getEnabledTabsInDisplayOrder(enabledTiers);
-  if (enabledTabs.length <= 1) {
-    return [];
-  }
-  return enabledTabs;
+  const normalized = normalizeEnabledTiers(enabledTiers);
+  return getDockTabs(normalized).map((sharedTab) => TAB_BY_TIER.get(sharedTab.tier));
 }
 
 export function shouldRenderFloatingDock(enabledTiers = ENABLED_TIERS) {
@@ -157,7 +107,8 @@ export function shouldRenderFloatingDock(enabledTiers = ENABLED_TIERS) {
 }
 
 export function getTabScreenHref(tier, enabledTiers = ENABLED_TIERS) {
-  return isTierEnabled(tier, enabledTiers) ? undefined : null;
+  const normalized = normalizeEnabledTiers(enabledTiers);
+  return getTabHref(tier, normalized);
 }
 
 export function getTabLabel(tab, locale = DEFAULT_LOCALE) {
@@ -175,16 +126,15 @@ export function getDockSlotWidth(containerWidthPt, visibleTabCount) {
 
 export function parseDeepLinkTarget(rawPathOrUrl) {
   if (typeof rawPathOrUrl !== "string") {
-    return { normalizedPath: "/", params: {} };
+    return { normalizedPath: HOME_ROUTE, params: {} };
   }
   const trimmed = rawPathOrUrl.trim();
   if (!trimmed) {
-    return { normalizedPath: "/", params: {} };
+    return { normalizedPath: HOME_ROUTE, params: {} };
   }
 
   const [beforeHash] = trimmed.split("#");
   const queryIndex = beforeHash.indexOf("?");
-  const rawLocation = queryIndex >= 0 ? beforeHash.slice(0, queryIndex) : beforeHash;
   const rawQuery = queryIndex >= 0 ? beforeHash.slice(queryIndex + 1) : "";
 
   const params = {};
@@ -195,78 +145,58 @@ export function parseDeepLinkTarget(rawPathOrUrl) {
     }
   }
 
-  let pathPart = rawLocation;
-  const schemeMatch = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\/(.*)$/.exec(pathPart);
-  if (schemeMatch) {
-    pathPart = schemeMatch[1];
-  }
-
-  if (!pathPart.startsWith("/")) {
-    pathPart = `/${pathPart}`;
-  }
-
-  const segments = pathPart
-    .split("/")
-    .filter((segment) => segment.length > 0 && segment !== "(tabs)");
-
-  const normalizedPath = segments.length === 0 ? "/" : `/${segments.join("/")}`;
-  return { normalizedPath, params };
+  return {
+    normalizedPath: normalizeRoutePath(beforeHash),
+    params,
+  };
 }
 
 export function getRequiredTierForPath(rawPathOrUrl) {
   const { normalizedPath } = parseDeepLinkTarget(rawPathOrUrl);
-  const directMatch = ROUTE_REQUIRED_TIER.get(normalizedPath);
-  if (directMatch !== undefined) {
-    return directMatch;
+  const sharedTier = getRouteTier(normalizedPath);
+  if (sharedTier !== null) {
+    return sharedTier;
   }
-
-  const firstSegment = `/${normalizedPath.split("/").filter(Boolean)[0] ?? ""}`;
-  const segmentMatch = ROUTE_REQUIRED_TIER.get(firstSegment);
-  if (segmentMatch !== undefined) {
-    return segmentMatch;
+  if (
+    normalizedPath === "/" ||
+    normalizedPath === "/create"
+  ) {
+    return 1;
   }
-
-  return -1;
+  if (normalizedPath === "/settings" || normalizedPath === "/notifications") {
+    return 0;
+  }
+  return 0;
 }
 
 export function evaluateDeepLinkGuard(rawPathOrUrl, enabledTiers = ENABLED_TIERS) {
   const normalizedTiers = normalizeEnabledTiers(enabledTiers);
   const { normalizedPath, params } = parseDeepLinkTarget(rawPathOrUrl);
+  const redirectTo = getRouteGuardRedirect(normalizedPath, normalizedTiers);
   const requiredTier = getRequiredTierForPath(normalizedPath);
   const rawCampaignId =
     typeof params.campaign_id === "string" && params.campaign_id.trim().length > 0
       ? params.campaign_id.trim()
       : null;
 
-  if (requiredTier === 0) {
+  if (redirectTo !== null) {
     return {
-      allowed: true,
+      allowed: false,
       requiredTier,
-      redirectTo: null,
+      redirectTo,
       normalizedPath,
       sanitizedParams: { campaign_id: null },
     };
   }
 
-  if (requiredTier > 0 && normalizedTiers.includes(requiredTier)) {
-    const canKeepCampaignId = normalizedTiers.includes(6);
-    return {
-      allowed: true,
-      requiredTier,
-      redirectTo: null,
-      normalizedPath,
-      sanitizedParams: {
-        campaign_id: canKeepCampaignId ? rawCampaignId : null,
-      },
-    };
-  }
-
   return {
-    allowed: false,
+    allowed: true,
     requiredTier,
-    redirectTo: "/",
+    redirectTo: null,
     normalizedPath,
-    sanitizedParams: { campaign_id: null },
+    sanitizedParams: {
+      campaign_id: resolveCampaignId(rawCampaignId, normalizedTiers),
+    },
   };
 }
 
@@ -275,9 +205,7 @@ export function filterByEnabledTiers(items, enabledTiers = ENABLED_TIERS) {
     return [];
   }
   const normalizedTiers = normalizeEnabledTiers(enabledTiers);
-  return items.filter(
-    (item) => item && (item.required_tier === 0 || normalizedTiers.includes(item.required_tier)),
-  );
+  return filterByRequiredTier(items, normalizedTiers);
 }
 
 export function resolveOnBrandPalette(themeMode = DEFAULT_THEME_MODE, tokens = getThemeTokens(themeMode)) {

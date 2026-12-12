@@ -348,9 +348,7 @@ test("Static source invariants hold across S7 layouts, UI components, and state 
       );
     }
 
-    if (!rel.endsWith("sharedFallback.mjs")) {
-      assert.equal(rawHexRe.test(content), false, `Raw hex literal found in ${rel}`);
-    }
+    assert.equal(rawHexRe.test(content), false, `Raw hex literal found in ${rel}`);
   }
 
   const rootLayout = readFileSync(join(MOBILE_ROOT, "app", "_layout.tsx"), "utf8");
