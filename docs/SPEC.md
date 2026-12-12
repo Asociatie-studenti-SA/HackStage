@@ -268,3 +268,44 @@ Mobile map rendering (`apps/mobile/app/(tabs)/map.tsx` + `src/features/map/**`) 
 1. `GET /functions/v1/venue-bundle` -> `{ venue_center, zones, pois, walk_edges }` (seeded Costinești offline bundle)
 2. `GET / POST / PATCH /functions/v1/friends` -> friend list (`pending|accepted|blocked`), invite/accept/block transitions, initials badge computation (`AM`/`IO`)
 3. `POST /functions/v1/location-heartbeat` -> Request `{ lat, lng, accuracy_m, timestamp_ms?, speed_mps? }`; enforces `share_location_on_map === true` (`403 LOCATION_SHARING_DISABLED` or no-op pin hide), validates speed `<= 12 m/s` & `accuracy_m <= 35`, unlocks `15m` cells, computes explored `%` (`>= 95% -> 100%`), invokes ACID `claim_map_finisher`, and returns `{ accepted, unlocked_cells_added, explored_pct, finisher_rank, friend_pins }` (strictly filtering `updated_at < 10 min`).
+
+---
+
+## 8. Tier 3 — Pe scenă (Page 2, Live Sentiment & Safe Lightshow)
+
+> **Source Authority:** Reconciled from [docs/architecture/02_TAB2_BUMP_MAP_AND_TAB3_LIVE_STAGE_SYNC.md](architecture/02_TAB2_BUMP_MAP_AND_TAB3_LIVE_STAGE_SYNC.md), `.agents/skills/05-rating-and-live-sentiment/SKILL.md`, and `Ecrane_editabile_Canva.pptx.pdf` Page 2.
+
+### 8.1 Tier Gate & Editorial Layout (`apps/mobile/app/(tabs)/stage.tsx`)
+- `ENABLED_TIERS` remains `[1]` on `main` until Tiers 1 -> 2 -> 3 pass Orchestrator QA sequentially (`ENABLED_TIERS = [1, 2, 3]` flips dock slot `[3: Scenă]` cleanly).
+- Four editorial bands (`StyleSheet.create` backed ONLY by `packages/shared` tokens; zero raw hex, zero `className=`, zero `expo-av`, zero Turkish cedillas):
+  1. **Deep Plum `#4A2552` `LIVE ACUM` Hero (`borderRadius: 24`):** Top-left `MAIN STAGE · 21:30–22:30`, top-right `● LIVE ACUM` (`#DF2349` dot), uppercase artist name (`ALBERT NBN`), right transparent cutout, 2×2 pill chips (`Trap`, `Română`, `✦ Light show`, `Clear 20°C` live weather), live set progress bar (`Început` / `Final`), and bottom **Numberless Split Sentiment Bar** (tap hero opens 88% Artist Bio/Bookmark Modal).
+  2. **`Cele mai ascultate piese` (`Toate >`):** Horizontal `118×118 pt` track cards (`artist_top_tracks`) with preview playback / outbound music links.
+  3. **`Transmisiune live` (`2 camere`):** Dual cards **`Camera scenă`** (`#4A2552`) & **`Camera public`** (`#252A4A`) with `● LIVE` pill, `👁 2,4K` / `👁 1,1K`, and `expo-video` fullscreen modal (or `"Transmisiune indisponibilă"` if `is_live = false`).
+  4. **`Urmează:` Lineup Carousel:** *(Strictly Unicode comma-below **`Urmează:`** — NEVER `Urmeaza:`)* `#4A2552` cards (`ALEX VELEA`, `MGK`, etc.) with `Început` / `Final` timestamps and `T-15m` bell bookmark alert opt-in synced to `Setări` & `Notificări`.
+
+### 8.2 Numberless Split Bar, Lightshow (`<= 2.5 Hz`) & `SET ANULAT` (`packages/shared/src/stage/`)
+- **Numberless Split Bar (`sentiment.ts`):** `#22C55E` (left, `👍`) vs `#EF4444` (right, `👎`) + mandatory **`2 px #FFFFFF` center notch** (`clamped 8%..92%`). **ZERO numbers or `%` displayed anywhere!** Restricted to linked ticket holders (`1` vote per artist, `5s` toggle cooldown), active strictly while `status === "LIVE"` (`+5s` grace; `HTTP 409` `"Live set ended — voting closed"` on `ENDED` with `±4 px` shake), hidden behind warm pulse until minimum quorum **`>= 25` votes** (showcase LIVE artist pre-seeded `>= 25` votes). Supports `voting_visibility: "PUBLIC_BAR" | "PRIVATE_FOH_PULSE"`.
+- **Epilepsy-Safe Lightshow (`lightshow.ts`):** 3-ping min-RTT clock-offset handshake + `start_at_utc = server_now + 2000ms` (`< 50 ms` skew). Hard clamp **`<= 2.5 Hz`** (`<= 0.5 Hz` Gentle Glow). Uses headless `react-native-torch-nitro`, auto-degrading to Full-Screen Safe Mosaic (`#FF6B6B`, `#F59E0B`, `#38BDF8`, `#A855F7`, `#22C55E` — **STRICT BAN on full-screen saturated red `#FF0000`/`#DC2626`/`#EF4444`**) when camera is busy or thermal/Gentle Glow triggers, restoring cached float brightness on exit.
+- **`SET ANULAT` & Costinești Weather (`weather.ts`):** `CANCELED` / `DELAYED > 90m` surfaces `#FDF2F4` / `#DF2349` Fan Relief Banner (`Revendică ramburs / Mergi la apă pe Hartă`) writing to `ticket_refund_requests`; caches `weather_costinesti.json` (`ALARO-4` / Open-Meteo `23 KB`) mapping offline weather onto artist cards.
+
+### 8.3 Tier 3 Schema (`supabase/migrations/202612123*.sql`) & Edge Functions (`S19`)
+- **Tables:** `stages`, `artists`, `artist_top_tracks`, `stage_livestreams`, `stage_votes` (`UNIQUE (artist_id, user_id)`), `ticket_refund_requests`, `lightshow_scripts`.
+- **Edge Functions:** `GET /functions/v1/stage-schedule`, `POST /functions/v1/stage-vote`, `POST /functions/v1/lightshow-cue`, `GET /functions/v1/stage-weather` (all with offline deterministic sandbox stores).
+
+---
+
+## 9. Tier 4 — Clasament (Page 3, Top-3 Overview & 10-Board CQRS)
+
+> **Source Authority:** Reconciled from [docs/architecture/03_TAB4_LEADERBOARDS_TAB5_FOOD_SAFETY_TAB6_BRAND_PARTNERS.md](architecture/03_TAB4_LEADERBOARDS_TAB5_FOOD_SAFETY_TAB6_BRAND_PARTNERS.md), `.agents/skills/04-gamified-leaderboards/SKILL.md`, and `Ecrane_editabile_Canva.pptx.pdf` Page 3.
+
+### 9.1 Editorial Overview & 10-Board Drill-Down (`apps/mobile/app/(tabs)/ranks.tsx`)
+- **Page 3 Overview:** Header `Clasament`, subtitle `Cei mai vizualizați creatori de la festival`, segmented **`Azi | Săptămâna | Total`** pill switcher, and `#4A2552` Deep Plum Top-3 Platform Cards (**`Instagram`**, **`TikTok`**, **`YouTube`**, **`StageBuddy`**, **`Facebook`**, **`Exploratori Hartă`**). Rank badges use Gold `#F5C542`, Silver `#A8B0BC`, and Bronze `#CD853F` strictly with dark **`#111827` ink** (`>= 4.5:1` WCAG AA; never white ink on bronze/gold).
+- **Drill-Down 10-Board View (on `>` tap):** Supports `In-App`, `TikTok`, `IG Pro`, `YouTube`, `FB Pro` (`Vizualizări | Aprecieri`) + `Bump Map Exploration` + `Primii 100 Verificați` (`#38BDF8` badge + `#100` divider). Rendered via `@shopify/flash-list` v2 (`getItemType`, NO `estimatedItemSize`) + `expo-image` (`27×48 pt` exact `9:16` thumbnails with `recyclingKey`), non-punitive sticky **`Locul tău · Top X%`** footer (`72 pt` bottom list clearance), upfront `#publicitate` badge (`#FCD34D` + `#111827` ink, `Legea 363/2007`), and `< 18` server-side alcohol exclusion (`Legea 148/2000`).
+
+### 9.2 Scoring, Adaptive Polling, Anti-Fraud & Worker Loops (`packages/shared/src/ranks/`, `S23`)
+- **Deterministic Tie-Breaker:** `score = metric + (1 - (created_epoch_sec % 10000000) / 1e7)` preserving IEEE-754 precision up to `10^8`.
+- **3-Tier Adaptive Polling:** `Hot` (Top 500 or `< 6h`: `10 min`), `Warm` (`501–2,000` or `6–48h`: `30 min`), `Cold` (`2,001–5,000` or `> 48h`: `4h`).
+- **5-Layer Anti-Fraud (`antiFraud.ts`):** ticket-bound ownership, `[festival_open, close + 72h]` attestation, caption `#hashtag` attribution, `TMK+PDQF` export lineage, and anomaly check (`> 35%` ratio or `< 0.1%` on `> 50k` spike) routing calmly to `QUARANTINED_REVIEW` (`Verificare automată în curs`, zero shaming).
+- **Schema (`supabase/migrations/202612124*.sql`):** `leaderboard_snapshots` (with `< 18` alcohol-hide RLS), `creator_external_accounts`, `clip_fraud_reviews`.
+- **Edge Functions (`S22`):** `GET /functions/v1/leaderboards`, `POST /functions/v1/creator-sync`.
+- **Python Worker (`S23`, `services/ai-worker/stage_worker/`):** 5s Redis-stream vote drainer, 15m Costinești weather poller (`weather_costinesti.json`), and Hot/Warm/Cold leaderboard sync scheduler (`unittest` offline sandbox compatible).

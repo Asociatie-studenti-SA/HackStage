@@ -72,11 +72,19 @@ Difficulty 1 to 5. Default cross-platform dispatch command:
 | S8 | Mobile global modals Setări (Page 10) and Notificări (Page 11) | frontend | 4 | default | 4 | `9/9` pass, `check-invariants: OK` | #7 (`9869185`) | `MERGED` |
 | S9 | Mobile Tab Acasă (Feed Page 8, Template-uri Page 9, 3s Export & Stepper) | frontend | 5 | default | 3 | `10/10` pass, `check-invariants: OK` | #8 (`a52d7b4`) | `MERGED` |
 | S10 | Next.js /studio WBT Artist Swipe Deck and /demo live judge mirror | frontend | 3 | default | 5 | `16/16` pass, `check-invariants: OK` | #11 (`9ef864c`) | `MERGED` |
-| S11 | End-to-end Tier 1 pipeline integration suite and root README.md | integrator | 3 | default | 0 | Unblocked (S1..S10 merged) | - | `READY_TO_DISPATCH` |
-| S12 | Tier 2 PostGIS map/friends migrations, Dijkstra Traseu, and Fog Engine (`packages/shared/src/map`) | backend | 4 | default | 0 | Tier 2 `Hartă` Wave 4 | - | `QUEUED` |
-| S13 | Mobile Tab Hartă (Pages 5–7 MapLibre texture, Z-5>Z-3 safety pins, Skia fog, Storm, Share 9:16) | frontend | 4 | default | 0 | Tier 2 `Hartă` Wave 4 | - | `QUEUED` |
-| S14 | Mobile Friends modal (AM/IO badges, pending/accepted/blocked, GDPR opt-in, <10m pin filter) | frontend | 3 | default | 0 | Tier 2 `Hartă` Wave 4 | - | `QUEUED` |
+| S11 | End-to-end Tier 1 pipeline integration suite and root README.md | integrator | 3 | default | 1 | In flight on `pitch-laptopbrm--s4` (`TASK-9b45c67e`) | - | `CLAIMED` |
+| S12 | Tier 2 PostGIS map/friends migrations, Dijkstra Traseu, and Fog Engine (`packages/shared/src/map`) | backend | 4 | default | 1 | In flight on `pitch-laptopbrm--s1` (`TASK-f5b57a4d`) | - | `CLAIMED` |
+| S13 | Mobile Tab Hartă (Pages 5–7 MapLibre texture, Z-5>Z-3 safety pins, Skia fog, Storm, Share 9:16) | frontend | 4 | default | 1 | In flight on `pitch-laptopbrm--s2` (`TASK-43298aa7`) | - | `CLAIMED` |
+| S14 | Mobile Friends modal (AM/IO badges, pending/accepted/blocked, GDPR opt-in, <10m pin filter) | frontend | 3 | default | 1 | In flight on `pitch-laptopbrm--s3` (`TASK-92d0345c`) | - | `CLAIMED` |
 | S15 | Supabase Tier 2 Edge Functions (venue-bundle, friends, location-heartbeat) & sandbox store | backend | 3 | default | 0 | Blocked on S12 merge | - | `BLOCKED (S12)` |
+| S16 | Studio & Demo Dashboard live progress bar (review queue & demo flow progress) | frontend | 2 | default | 1 | In flight on `frontend-robert--s1` (`TASK-e4a35dd8`) | - | `CLAIMED` |
+| S17 | Tier 3 Pe scenă PostGIS/SQL schema, weather cache, sentiment rules, and <=2.5 Hz lightshow | backend | 4 | default | 0 | Assigned -> `frontend-robert` (Tier 3 Wave 5) | - | `QUEUED` |
+| S18 | Mobile Tab Pe scenă (Page 2 LIVE ACUM hero, 2 camere, numberless split bar, Urmează:, Lightshow) | frontend | 4 | default | 0 | Assigned -> `frontend-robert` (Tier 3 Wave 5) | - | `QUEUED` |
+| S19 | Supabase Tier 3 Edge Functions (stage-schedule, stage-vote, lightshow-cue, stage-weather) | backend | 3 | default | 0 | Assigned -> `frontend-robert` (Tier 3 Wave 5) | - | `QUEUED` |
+| S20 | Tier 4 Clasament schema (<18 RLS), IEEE-754 scoring, 10-board model, and 5-layer anti-fraud | backend | 4 | default | 0 | Assigned -> `cfo-desktop-nepnl4e` (Tier 4 Wave 5) | - | `QUEUED` |
+| S21 | Mobile Tab Clasament (Page 3 Azi/Săptămâna/Total, Gold/Silver/Bronze, 10-board FlashList v2) | frontend | 4 | default | 0 | Assigned -> `cfo-desktop-nepnl4e` (Tier 4 Wave 5) | - | `QUEUED` |
+| S22 | Supabase Tier 4 Edge Functions (leaderboards, creator-sync) & offline sandbox store | backend | 3 | default | 0 | Assigned -> `cfo-desktop-nepnl4e` (Tier 4 Wave 5) | - | `QUEUED` |
+| S23 | Python Stage & Leaderboard worker (5s vote drainer, 15m weather poller, Hot/Warm/Cold sync) | ai-worker | 3 | default | 0 | Assigned -> `cfo-desktop-nepnl4e` (Tier 3/4 Wave 5) | - | `QUEUED` |
 
 ## 8. Judge Scores & Verification Log
 
