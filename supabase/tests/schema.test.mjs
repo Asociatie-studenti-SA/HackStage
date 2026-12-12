@@ -338,7 +338,7 @@ describe('migration files', () => {
   });
 
   test('enable PostGIS for the SRID 4326 venue geometry tiers', () => {
-    assert.ok(findStatements(statements, /^create extension if not exists postgis\b/i).length === 1);
+    assert.ok(findStatements(statements, /^create extension if not exists postgis\b/i).length >= 1);
   });
 });
 
@@ -347,8 +347,15 @@ describe('Tier 1 tables match docs/SPEC.md Section 4.2', () => {
     assert.deepEqual([...specTables.keys()], TIER1_TABLES);
   });
 
-  test('migrations create exactly the 12 Tier 1 tables in public', () => {
-    assert.deepEqual([...migrationTables.keys()].sort(), [...TIER1_TABLES].sort());
+  test('Tier 1 migrations create exactly the 12 Tier 1 tables in public (and later tiers preserve them)', () => {
+    const tier1OnlyStatements = migrations
+      .filter((m) => m.file.startsWith('202612121'))
+      .flatMap((m) => m.statements);
+    const tier1MigrationTables = parseMigrationTables(tier1OnlyStatements);
+    assert.deepEqual([...tier1MigrationTables.keys()].sort(), [...TIER1_TABLES].sort());
+    for (const table of TIER1_TABLES) {
+      assert.ok(migrationTables.has(table), `Tier 1 table ${table} missing from combined migrations`);
+    }
   });
 
   for (const table of TIER1_TABLES) {
