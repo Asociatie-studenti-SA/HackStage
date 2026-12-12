@@ -70,7 +70,8 @@
           "merchantIdentifier": "merchant.ro.stagebuddy.app"
         }
       ],
-      "./plugins/with-no-tapandpay.js"
+      "./plugins/with-no-tapandpay.js",
+      "./plugins/with-gradle-heap.js"
     ]
   }
 }
