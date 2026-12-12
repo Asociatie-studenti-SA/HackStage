@@ -1,0 +1,11 @@
+{
+  "name": "stagebuddy-monorepo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check:invariants": "node scripts/check-invariants.mjs",
+    "test:shared": "node --test packages/shared/test/*.test.*",
+    "test:supabase": "node --test supabase/tests/*.test.mjs",
+    "test:worker": "python3 -m unittest discover -s services/ai-worker/tests -p \"test_*.py\""
+  }
+}
