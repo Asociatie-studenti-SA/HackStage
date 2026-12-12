@@ -133,6 +133,17 @@ export const STUDIO_COPY = {
     archivedBadge: "Arhivat",
     readOnlyNote: "Doar citire · Acțiunile de moderare se execută în /studio",
     activeTemplatesTitle: "Catalog Template-uri active (Agent 1 · trends_playbook.md)",
+    reviewProgressLabel: "Progres selecție WBT",
+    reviewProgressAriaPrefix: "Progres selecție WBT",
+    reviewProgressUnit: "clipuri procesate",
+    segApproved: "Aprobate",
+    segRecut: "Re-Cut",
+    segArchived: "Arhivate",
+    segPending: "În așteptare",
+    reviewProgressEmpty: "Nicio înregistrare eligibilă în coadă",
+    demoFlowProgressLabel: "Progres flux demo",
+    demoFlowStepWord: "Pasul",
+    demoReadyRatioPrefix: "Clipuri pregătite/aprobate",
   },
   en: {
     brandName: "StageBuddy Studio",
@@ -213,7 +224,7 @@ export const STUDIO_COPY = {
     feedPreviewHeading: "Live Feed Preview (Read-Only)",
     feedPreviewSubheading:
       "Synced with current WBT Studio queue state and Tier 1 catalog (offline fallback active).",
-    nextUpLabel: "Urmează:",
+    nextUpLabel: "Up next:",
     useTemplateCta: "Use this template",
     originalSound: "Original sound",
     viewsLabel: "views",
@@ -223,6 +234,17 @@ export const STUDIO_COPY = {
     archivedBadge: "Archived",
     readOnlyNote: "Read-only · Moderation actions live in /studio",
     activeTemplatesTitle: "Active Trend Templates (Agent 1 · trends_playbook.md)",
+    reviewProgressLabel: "WBT review progress",
+    reviewProgressAriaPrefix: "WBT review progress",
+    reviewProgressUnit: "clips triaged",
+    segApproved: "Approved",
+    segRecut: "Re-Cut",
+    segArchived: "Archived",
+    segPending: "Pending",
+    reviewProgressEmpty: "No eligible clips in the queue",
+    demoFlowProgressLabel: "Demo flow progress",
+    demoFlowStepWord: "Step",
+    demoReadyRatioPrefix: "Ready/approved clips",
   },
 } as const;
 
@@ -230,4 +252,55 @@ export type StudioCopy = (typeof STUDIO_COPY)["ro"] | (typeof STUDIO_COPY)["en"]
 
 export function getStudioCopy(locale: Locale): StudioCopy {
   return locale === "en" ? STUDIO_COPY.en : STUDIO_COPY.ro;
+}
+
+/** Compact "reviewed/total · percent%" readout shared by the progress bars. */
+export function formatCountPercent(done: number, total: number, percent: number): string {
+  return `${done}/${total} · ${percent}%`;
+}
+
+/** Accessible label: "<prefix>: <done> din/of <total> <unit> (<percent>%)". */
+export function formatReviewProgressAria(
+  locale: Locale,
+  reviewed: number,
+  total: number,
+  percent: number,
+): string {
+  const copy = getStudioCopy(locale);
+  const connector = locale === "en" ? "of" : "din";
+  return `${copy.reviewProgressAriaPrefix}: ${reviewed} ${connector} ${total} ${copy.reviewProgressUnit} (${percent}%)`;
+}
+
+/** "Step N/Total · percent%" value readout for the demo flow bar. */
+export function formatDemoStepValue(
+  locale: Locale,
+  step: number,
+  total: number,
+  percent: number,
+): string {
+  const copy = getStudioCopy(locale);
+  return `${copy.demoFlowStepWord} ${step}/${total} · ${percent}%`;
+}
+
+/** Accessible label for the demo flow bar. */
+export function formatDemoStepAria(
+  locale: Locale,
+  step: number,
+  total: number,
+  percent: number,
+): string {
+  const copy = getStudioCopy(locale);
+  const connector = locale === "en" ? "of" : "din";
+  return `${copy.demoFlowProgressLabel}: ${copy.demoFlowStepWord.toLowerCase()} ${step} ${connector} ${total} (${percent}%)`;
+}
+
+/** "<prefix>: ready/total (percent%)" sub-line for the demo ready ratio. */
+export function formatReadyRatio(
+  locale: Locale,
+  ready: number,
+  total: number,
+  percent: number,
+): string {
+  const copy = getStudioCopy(locale);
+  return `${copy.demoReadyRatioPrefix}: ${ready}/${total} (${percent}%)`;
 }

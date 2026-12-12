@@ -11,6 +11,8 @@ import {
   type PointerEvent,
 } from "react";
 import { formatCompactCount, getStudioCopy } from "../lib/i18n.ts";
+import { formatCountPercent, formatReviewProgressAria } from "../lib/i18n.ts";
+import { computeReviewProgress } from "../lib/progressMetrics.ts";
 import {
   executeSandboxRequeueRecut,
   executeSandboxSwipe,
@@ -28,6 +30,7 @@ import type { StudioQueueSnapshot } from "../lib/studioApi.ts";
 import { getThemeTokens, type ThemeMode } from "../lib/tokens.ts";
 import type { AppRole, Locale, StudioRole, SwipeDirection } from "../lib/types.ts";
 import { StudioChrome } from "./StudioChrome.tsx";
+import { DashboardProgressBar } from "./DashboardProgressBar.tsx";
 
 export interface SwipeDeckWorkspaceProps {
   readonly initialSnapshot: StudioQueueSnapshot;
@@ -71,6 +74,22 @@ export function SwipeDeckWorkspace({
   const tokens = useMemo(() => getThemeTokens(themeMode), [themeMode]);
   const isAuthorized = canAccessStudio(actorRole);
   const topCard = snapshot.pendingDeck[0] ?? null;
+
+  const reviewProgress = useMemo(
+    () =>
+      computeReviewProgress({
+        approved: snapshot.approvedQueue.length,
+        recut: snapshot.recutQueue.length,
+        archived: snapshot.archivedQueue.length,
+        pending: snapshot.pendingDeck.length,
+      }),
+    [
+      snapshot.approvedQueue.length,
+      snapshot.recutQueue.length,
+      snapshot.archivedQueue.length,
+      snapshot.pendingDeck.length,
+    ],
+  );
 
   useEffect(() => {
     if (topCard) {
@@ -494,6 +513,33 @@ export function SwipeDeckWorkspace({
                 </div>
               </div>
             ))}
+          </section>
+
+          <section className="editorial-card" style={{ marginBottom: 22 }} aria-label={copy.reviewProgressLabel}>
+            <DashboardProgressBar
+              testId="studio-review-progress"
+              label={copy.reviewProgressLabel}
+              percent={reviewProgress.percent}
+              valueText={formatCountPercent(
+                reviewProgress.reviewed,
+                reviewProgress.totalEligible,
+                reviewProgress.percent,
+              )}
+              ariaLabel={formatReviewProgressAria(
+                locale,
+                reviewProgress.reviewed,
+                reviewProgress.totalEligible,
+                reviewProgress.percent,
+              )}
+              segments={reviewProgress.segments}
+              legend={[
+                { key: "approved", label: copy.segApproved, count: reviewProgress.counts.approved },
+                { key: "recut", label: copy.segRecut, count: reviewProgress.counts.recut },
+                { key: "archived", label: copy.segArchived, count: reviewProgress.counts.archived },
+                { key: "pending", label: copy.segPending, count: reviewProgress.counts.pending },
+              ]}
+              subText={reviewProgress.isEmpty ? copy.reviewProgressEmpty : undefined}
+            />
           </section>
 
           {errorBanner ? (
