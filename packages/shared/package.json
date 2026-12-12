@@ -1,0 +1,25 @@
+{
+  "name": "@stagebuddy/shared",
+  "version": "1.0.0",
+  "private": true,
+  "description": "StageBuddy shared theme tokens, ENABLED_TIERS gate, RO/EN copy and Tier 1 API contracts",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./theme/tokens": "./src/theme/tokens.ts",
+    "./tiers": "./src/tiers/tiers.ts",
+    "./i18n": "./src/i18n/index.ts",
+    "./contracts": "./src/contracts/index.ts"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.ts\"",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^7.0.2"
+  }
+}
