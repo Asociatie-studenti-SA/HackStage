@@ -12,74 +12,89 @@ Built by a multi-laptop AI swarm coordinated through `hackathon-swarm-mcp`.
 
 ## 2. Machines
 
-| Laptop | OS | Role | Agent ID | AI CLI | Parallel Slots |
+| Laptop | OS | Role | Agent ID | AI CLI / Dispatch Rule | Live Capacity & Caps |
 |---|---|---|---|---|---|
-| Laptop 1 (`krookzho`) | Ubuntu Linux | orchestrator | `orchestrator-krookzho` | Antigravity / Swarm CLI | coordination + merge |
-| Worker 1 (`robert`) | Ubuntu Linux | worker (`frontend` slot pool) | `frontend-robert` | `kiro-cli` | dynamic: 10/16 (7.6 GB free, 1.5 GB reserved) |
-| Worker 2 (`desktop-nepnl4e`) | Windows | worker (`cfo` slot pool) | `cfo-desktop-nepnl4e` | `kiro-cli` | dynamic (unblocked via `DEC-1b683290`) |
-| Worker 3 | Ubuntu | worker (pending join) | `<discovered via runners.mjs>` | `kiro-cli` | dynamic (1.5 GB RAM reserved) |
+| Laptop 1 (`krookzho`) | Ubuntu Linux | orchestrator | `orchestrator-krookzho` | Antigravity / Swarm CLI | Hub host (`10.192.183.51:8787`), merge & integration QA |
+| Worker 1 (`robert`) | Ubuntu Linux | worker (`frontend` slot pool) | `frontend-robert` | `kiro-cli` (`default` / Claude) | 11/16 dynamic slots (~8.2 GB free RAM, 1536 MB floor); **cap `<= 4–5` concurrent builds; max 1 remote 5-judge panel at a time** |
+| Worker 2 (`desktop-nepnl4e` / Alex) | Windows | worker (`cfo` slot pool) | `cfo-desktop-nepnl4e` | Antigravity native (**ALWAYS dispatch `default`**) | 6 max slots (~7.2 GB free RAM, 1536 MB floor) |
+| Worker 3 (`laptopbrm` / Vlad) | Windows | worker (`pitch` slot pool) | `pitch-laptopbrm` | `kiro-cli` (`default` / Claude) | ~13–15 dynamic slots (~6.3–7.0 GB free RAM, 1024 MB floor) |
 
 Actual machine capabilities, free RAM, and slot counts come from `node orchestrator/runners.mjs`.
 
 ## 3. How Work Flows
 
 1. The orchestrator clarifies the task and writes `docs/SPEC.md` + shared project config before fanning out subtasks.
-2. Subtasks (`orchestrator/plan.json`) become hub tasks (`create_task`) and signed `RUN_PROMPT` jobs (`orchestrator/dispatch.mjs`) routed to whichever machine has the most free slots (`--agent auto`).
-3. Each runner (`tools/swarm-runner.mjs`) scales parallel jobs across available RAM/CPUs while keeping 1.5 GB (`1536 MB`) RAM free, giving every job an isolated worktree and sub-agent id (`<agent>--sN`), so hub locks keep parallel jobs isolated.
+2. Subtasks (`orchestrator/plan.json`) become hub tasks (`create_task`) and signed `RUN_PROMPT` jobs (`orchestrator/dispatch.mjs`) routed via `--agent auto` (`node orchestrator/plan.mjs dispatch <S#> default`).
+3. Each runner (`tools/swarm-runner.mjs`) scales parallel jobs across available RAM/CPUs while keeping the configured RAM floor free, giving every job an isolated worktree and sub-agent id (`<agent>--sN`), so hub locks keep parallel jobs isolated.
 4. Worker AI loop: `register_agent({})` -> `claim_task` -> branch -> build -> test -> `validate_changes` -> push -> `github_create_pr` -> `submit_deliverable`.
-5. Questions go through `ask_decision`; workers poll until answered. Orchestrator runs `orchestrator/wait-event.mjs` (30 s free watcher).
-6. Judging: 5 read-only judges run on worker machines by default (`orchestrator/judge-remote.mjs` + `orchestrator/judge-collect.mjs`). Average >= 8.0 merges (strict floor > 7.0/10 per HACKSTAGE tier gate); under 8.0 auto-releases stale locks and dispatches a redo to the least-loaded worker. After 3 failed tries, ask the user.
-7. After merges on large repos (50+ code files), refresh the code map (`graphify.exe update .` / graphify) and update this file.
+5. Questions go through `ask_decision`; workers poll until answered. Orchestrator keeps `orchestrator/wait-event.mjs --max 120` active in background during live runs (~30 s checks).
+6. Judging & Verification: Every PR undergoes strict local or remote judging against `docs/SPEC.md`, scope lock, and `node scripts/check-invariants.mjs` (`> 7.0/10` strict gate, target `>= 8.0/10`). Never saturate a worker laptop with concurrent 5-judge panels.
+7. After milestone merges, update this ledger via an `orchestrator/*` PR and sync hub state (`sync_main_state` + `set_fact`).
 
 ## 4. Model Choice
 
-Difficulty 1 to 5, rounded up when unsure.
+Difficulty 1 to 5. Default cross-platform dispatch command:
+`node orchestrator/plan.mjs dispatch <S#> default`
 
-| Difficulty | Typical work | Worker model tier | Judge model |
-|---|---|---|---|
-| 1-2 | config, copy, small static page | Haiku class (`claude-haiku-5.5`) | Sonnet class (`claude-sonnet-5.5`) |
-| 3 | feature with tests | Sonnet class (`claude-sonnet-5.5`) | Sonnet class (`claude-sonnet-5.5`) |
-| 4-5 | core logic, data, security, integration | Opus class (`claude-opus-5.5`) | Sonnet class, senior judge on Opus |
-
-Exact model IDs come from each runner's `RUNNER_ONLINE` / `RUNNER_MODELS` reports.
+- **`default`** is mandatory when targeting or auto-routing across mixed CLIs (Antigravity native on `cfo-desktop-nepnl4e` rejects Claude model IDs).
+- Explicit Claude model IDs (`claude-opus-5.5`, `claude-sonnet-5.5`, `claude-haiku-5.5`) are reserved only for pinned `kiro-cli` machines (`frontend-robert`, `pitch-laptopbrm`) when specifically needed.
 
 ## 5. Budget
 
 - Coordinator credit cap: `100 credits`. Workers spend their own credits.
-- Offload 5-judge panels to worker runners by default; warn at 70% coordinator budget.
+- Keep judging lightweight/local or 1 panel at a time on idle workers.
 
 | Item | Credits |
 |---|---|
-| (ledger starts when the task starts) | 0 |
+| `S4` PR #2 Remote 5-Judge Panel (`r-s4-1` on `frontend-robert`) | Tracked on worker runner |
+| Tier 1 PRs #3–#11 | Local detached-worktree verification by orchestrator (0 extra worker credits) |
 
 ## 6. Decision Log
 
 | When | Decision | Why |
 |---|---|---|
 | Minute 0 | Bootstrap zero-code baseline (`ORCHESTRATOR_README.md`, `.gitignore`, `docs/`, `.agents/skills/`) | Satisfies HACKSTAGE 2026 zero-pre-code rule. |
-| Wave 1 Start | Lock `docs/SPEC.md` + `package.json` + `tsconfig.base.json` before worker dispatch; split Tier 1 into Wave 1A (`S1..S6, S10`) + Wave 1B (`S7..S9`) + Wave 1C (`S11`) | Allows all 7 Wave 1A subtasks to build in parallel against one contract while keeping `S7..S9` blocked only on `S1`/`S4` merges. |
+| Wave 1 Start | Lock `docs/SPEC.md` (`S1..S11`) + root `package.json` + `tsconfig.base.json` (`PR #1`) | Enables parallel non-overlapping Tier 1 build across workers. |
+| Wave 1 Mid | Offload Robert, verify PRs #3–#11 locally, route `S3/S6/S8/S9/S10` to Alex (`default`) | Prevented worker OOM/freeze from simultaneous 5-judge panels (`DEC` backlog cleared). |
+| Wave 1 End -> Tier 2 | Merge all 10 Tier 1 implementation PRs (`S1..S10`, `9ef864c`), lock `docs/SPEC.md` Section 7 (`Hartă`, `S12..S15`), keep `ENABLED_TIERS=[1]` until Tier 1 (`S11`) + Tier 2 QA pass | Unblocks parallel Tier 2 build on idle workers while preserving zero overlap (`apps/studio-web` untouched; `S15` gated on `S12`). |
 
 ## 7. Subtasks
 
-| ID | Title | Owner | Difficulty | Model | Tries | Score | PR | Status |
+| ID | Title | Owner | Difficulty | Model | Tries | Score / Proof | PR | Status |
 |---|---|---|---|---|---|---|---|---|
-| S1 | Shared theme tokens, Tier gate, RO/EN copy, and Tier 1 Zod/TS contracts | backend | 4 | claude-opus-5.5 | 0 | - | - | queued |
-| S2 | Supabase Tier 1 Postgres/PostGIS migrations, RLS, auth hook, and seed | backend | 4 | claude-opus-5.5 | 0 | - | - | queued |
-| S3 | Supabase Tier 1 Edge Functions and deterministic sandbox store | backend | 4 | claude-opus-5.5 | 0 | - | - | queued |
-| S4 | Hour-2 EAS Dev Build manifest lock and static invariant checker | backend | 3 | claude-sonnet-5.5 | 0 | - | - | queued |
-| S5 | Modal Agent 1 6h trend scanner and trends_playbook.md synthesizer | ai-worker | 4 | claude-opus-5.5 | 0 | - | - | queued |
-| S6 | Modal Agent 2 <25s Hybrid Auto-Editor FastAPI service and NVENC pipeline | ai-worker | 5 | claude-opus-5.5 | 0 | - | - | queued |
-| S7 | Mobile root layout, adaptive FloatingPillDock, and JIT ticket sheet | frontend | 4 | claude-opus-5.5 | 0 | - | - | blocked (S1,S4) |
-| S8 | Mobile global modals Setări (Page 10) and Notificări (Page 11) | frontend | 4 | claude-opus-5.5 | 0 | - | - | blocked (S1,S4,S7) |
-| S9 | Mobile Tab Acasă (Feed Page 8, Template-uri Page 9, 3s Export & Stepper) | frontend | 5 | claude-opus-5.5 | 0 | - | - | blocked (S1,S4,S7) |
-| S10 | Next.js /studio WBT Artist Swipe Deck and /demo live judge mirror | frontend | 3 | claude-sonnet-5.5 | 0 | - | - | queued |
-| S11 | End-to-end Tier 1 pipeline integration suite and root README.md | integrator | 3 | claude-sonnet-5.5 | 0 | - | - | blocked (S1..S10) |
+| S1 | Shared theme tokens, Tier gate, RO/EN copy, and Tier 1 Zod/TS contracts | backend | 4 | claude-opus-5.5 | 4 | `73/73` pass, `check-invariants: OK` | #4 (`62aa7ce`) | `MERGED` |
+| S2 | Supabase Tier 1 Postgres/PostGIS migrations, RLS, auth hook, and seed | backend | 4 | claude-opus-5.5 | 3 | `63/63` pass, `check-invariants: OK` | #5 (`39e8e15`) | `MERGED` |
+| S3 | Supabase Tier 1 Edge Functions and deterministic sandbox store | backend | 4 | default | 4 | `13/13` pass, `check-invariants: OK` | #10 (`70562a7`) | `MERGED` |
+| S4 | Hour-2 EAS Dev Build manifest lock and static invariant checker | backend | 3 | claude-sonnet-5.5 | 4 | `8.60/10` (5 judges), `check-invariants: OK` | #2 (`539c999`) | `MERGED` |
+| S5 | Modal Agent 1 6h trend scanner and trends_playbook.md synthesizer | ai-worker | 4 | claude-opus-5.5 | 3 | `37/37` unittest pass, `check-invariants: OK` | #3 (`f4091dd`) | `MERGED` |
+| S6 | Modal Agent 2 <25s Hybrid Auto-Editor FastAPI service and NVENC pipeline | ai-worker | 5 | default | 3 | `55` unittest (`54` pass, `1` skipped: OpenCV not installed), `check-invariants: OK` | #9 (`3fa8aaf`) | `MERGED` |
+| S7 | Mobile root layout, adaptive FloatingPillDock, and JIT ticket sheet | frontend | 4 | default | 2 | `6/6` pass, `check-invariants: OK` | #6 (`812e245`) | `MERGED` |
+| S8 | Mobile global modals Setări (Page 10) and Notificări (Page 11) | frontend | 4 | default | 4 | `9/9` pass, `check-invariants: OK` | #7 (`9869185`) | `MERGED` |
+| S9 | Mobile Tab Acasă (Feed Page 8, Template-uri Page 9, 3s Export & Stepper) | frontend | 5 | default | 3 | `10/10` pass, `check-invariants: OK` | #8 (`a52d7b4`) | `MERGED` |
+| S10 | Next.js /studio WBT Artist Swipe Deck and /demo live judge mirror | frontend | 3 | default | 5 | `16/16` pass, `check-invariants: OK` | #11 (`9ef864c`) | `MERGED` |
+| S11 | End-to-end Tier 1 pipeline integration suite and root README.md | integrator | 3 | default | 0 | Unblocked (S1..S10 merged) | - | `READY_TO_DISPATCH` |
+| S12 | Tier 2 PostGIS map/friends migrations, Dijkstra Traseu, and Fog Engine (`packages/shared/src/map`) | backend | 4 | default | 0 | Tier 2 `Hartă` Wave 4 | - | `QUEUED` |
+| S13 | Mobile Tab Hartă (Pages 5–7 MapLibre texture, Z-5>Z-3 safety pins, Skia fog, Storm, Share 9:16) | frontend | 4 | default | 0 | Tier 2 `Hartă` Wave 4 | - | `QUEUED` |
+| S14 | Mobile Friends modal (AM/IO badges, pending/accepted/blocked, GDPR opt-in, <10m pin filter) | frontend | 3 | default | 0 | Tier 2 `Hartă` Wave 4 | - | `QUEUED` |
+| S15 | Supabase Tier 2 Edge Functions (venue-bundle, friends, location-heartbeat) & sandbox store | backend | 3 | default | 0 | Blocked on S12 merge | - | `BLOCKED (S12)` |
 
-## 8. Judge Scores
+## 8. Judge Scores & Verification Log
 
-(one block per judging round: 5 judges, score, deductions with reasons and fixes)
+- **`S4` (PR #2) Remote 5-Judge Panel (`r-s4-1`):** `8.5, 8.0, 9.0, 9.0, 8.5` -> avg **`8.60/10`** (`PASS`). Minor non-blocking polish items logged: `check-invariants.mjs` regex tuning (`#408/#add` strings & decomposed cedilla), `@stagebuddy/shared/*` TS path alias.
+- **Full `main` Regression (`9ef864c`, after PR #11 merge):**
+  - `node scripts/check-invariants.mjs`: `OK (6 invariants)`
+  - `node --test packages/shared/test/*.test.*`: `73/73 pass`
+  - `node --test supabase/tests/schema.test.mjs`: `63/63 pass`
+  - `node --test supabase/tests/functions.test.mjs`: `13/13 pass`
+  - `node --test apps/mobile/tests/*.test.ts`: `25/25 pass`
+  - `node --test apps/studio-web/tests/*.test.*`: `16/16 pass`
+  - `python3 -m unittest discover -s services/ai-worker/tests -p 'test_*.py'`: `Ran 55 tests, OK (skipped=1: OpenCV not installed)`
 
 ## 9. Timeline
 
-- 2026-12-12 10:22 EET (Minute 0): Bootstrapped `Asociatie-studenti-SA/HackStage` on `main` with zero pre-written code, extracted architecture blueprints, UI mockups, and 7 StageBuddy design skills.
-- 2026-12-12 10:36 EET: Unblocked Windows worker `cfo-desktop-nepnl4e` (`DEC-1b683290`) and authored `docs/SPEC.md` + root workspace config (`orchestrator/spec-tier1`).
+- **2026-12-12 10:22 EET:** Bootstrapped `Asociatie-studenti-SA/HackStage` on `main` with zero pre-written code, extracted architecture docs & 7 StageBuddy design skills.
+- **2026-12-12 10:36 EET:** Locked Tier 1 `docs/SPEC.md` + root workspace (`PR #1`).
+- **2026-12-12 14:26 EET:** Merged `S4` (#2), `S5` (#3), `S1` (#4), `S2` (#5), `S7` (#6) onto `main` (`812e245`).
+- **2026-12-12 14:44 EET:** Restarted Swarm Hub (`10.192.183.51:8787`); all 3 workers (`frontend-robert`, `cfo-desktop-nepnl4e`, `pitch-laptopbrm`) online (`29` free slots).
+- **2026-12-12 14:46 EET:** Verified & squash-merged `S8` (#7), `S9` (#8), `S6` (#9), `S3` (#10), `S10` (#11) -> **`S1`–`S10` 100% merged on `main` (`9ef864c`)**, `190/190` Node tests + `55` Python tests green.
+- **2026-12-12 14:48 EET:** Saved progress checkpoint & locked `docs/SPEC.md` Section 7 (Tier 2 `Hartă`, `S12`–`S15`) via `orchestrator/checkpoint-t1-and-t2-spec`.

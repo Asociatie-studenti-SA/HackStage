@@ -220,3 +220,51 @@ export interface TicketJwtClaims {
 1. All external cloud services (Supabase, Upstash, Modal, Cloudflare R2, Gemini, Sightengine, YouTube Data API v3, Bright Data) read credentials from environment variables (`.env`) and MUST include a clean deterministic local/in-memory sandbox fallback when env vars are unset so tests pass 100% offline.
 2. Node/TypeScript packages (`packages/shared`, `supabase`, `apps/mobile`, `apps/studio-web`) MUST expose tests runnable via `node --test` (using Node 22/24 built-in TypeScript type-stripping or compiled `.mjs`/`.js` helpers so zero Metro/emulator boot is required).
 3. Python (`services/ai-worker`) tests MUST use standard library `unittest.TestCase` runnable via `python3 -m unittest discover -s services/ai-worker/tests -p "test_*.py"` (no external test runner required, and compatible with `pytest`).
+
+---
+
+## 7. Tier 2 — Hartă (Pages 5–7, Bump Coastal Map & Friends)
+
+> **Source Authority:** Reconciled from [docs/architecture/02_TAB2_BUMP_MAP_AND_TAB3_LIVE_STAGE_SYNC.md](architecture/02_TAB2_BUMP_MAP_AND_TAB3_LIVE_STAGE_SYNC.md), `.agents/skills/03-bump-fog-of-war-map/SKILL.md`, and `Ecrane_editabile_Canva.pptx.pdf` Pages 5–7.
+
+### 7.1 Tier Gate Lock
+- `ENABLED_TIERS` stays `[1]` on `main` until **Tier 1 (`S1`–`S11`) AND Tier 2 (`S12`–`S15`)** both pass QA Gate (`> 7.0/10` strict floor, target `>= 8.0/10`).
+- Upon Tier 2 promotion, orchestrator updates `ENABLED_TIERS = [1, 2]`: the `FloatingPillDock` renders **`[2: Hartă, 1: Acasă]`** in 2 equal slots, and `Setări`/`Notificări` automatically surface Tier 2 (`Locația mea pe hartă`) rows.
+
+### 7.2 Offline Costinești Bundle, Dijkstra `Traseu`, & Fog-of-War (`packages/shared/src/map/`)
+- **Canonical Venue Center:** Costinești Beach (`43.952°N, 28.638°E`), offline GeoJSON zone polygons + named POIs:
+  - Stages: `Main Stage`, `Essence Stage`, `Trap Arena`
+  - Food & Drinks zones + Partner zones
+  - Safety & Utility (`is_safety_pin: true`): `Medical`, `WC`, `Info`, `Apă`, `Exit`
+- **Routing (`routing.ts`):** Weighted `venue_walk_edges` pedestrian graph + pure-TS Dijkstra shortest-path solver (`< 2 ms` offline execution, `Traseu`), returning dotted `#9428AA` polyline coordinates, total distance (m), and estimated walk time (min).
+- **Dual-Layer Fog-of-War (`fogEngine.ts`):**
+  - Smooth visual mist grid: **`5m` (`105×80` = `8,400` cells)** rendered by `@shopify/react-native-skia`.
+  - Authoritative exploration scoring grid: **`15m` (`35×27` = `945` cells)** synced with Postgres.
+  - Completion rule: **`>= 95%` explored rounds up to `100%`** (`Explorat 100%`).
+  - Anti-cheat velocity/accuracy gate: rejects GPS jumps `> 12 m/s`, `accuracy_m > 35`, or non-contiguous teleportation (`REJECTED_TELEPORT` / `LOW_ACCURACY`).
+
+### 7.3 8-Layer Z-Order & Safety Invariant (Priority 1 — Law & Safety)
+Mobile map rendering (`apps/mobile/app/(tabs)/map.tsx` + `src/features/map/**`) strictly uses `StyleSheet.create` backed by `packages/shared` tokens (zero raw hex, zero `className=`, zero `expo-av`, zero Turkish cedillas) and enforces:
+1. **`Z-0`:** `@maplibre/maplibre-react-native` (`androidView="texture"`) offline Costinești coastal tiles.
+2. **`Z-1`:** Venue zone polygons (Stages, Food, Beach perimeter).
+3. **`Z-2`:** Dotted `#9428AA` `Traseu` navigation polyline (`<= 2 ms` Dijkstra route).
+4. **`Z-3`:** `@shopify/react-native-skia` Fog-of-War mist (`#000000` / dark plum mist; drops opacity to `28%` in Storm Mode).
+5. **`Z-4`:** Friend avatar pins (`AM` / `IO` initials pills; rendered ONLY when `friendships.status === 'accepted'`, `share_location_on_map === true`, and `updated_at` within `10 minutes`).
+6. **`Z-5`:** **Safety & Utility Pins (`Medical`, `WC`, `Info`, `Apă`, `Exit`) — STRICTLY ABOVE `Z-3` FOG** so emergency points are NEVER obscured by fog, regardless of exploration state or Storm Mode.
+7. **`Z-6`:** User live blue location pulse.
+8. **`Z-7`:** Floating UI controls (Search bar, Category filter pills, 14-detent Edge-Zoom slider, Storm Mode banner/toggle, `9:16` Fog Share Card export trigger, and **Indoor Walk Simulator** strictly gated behind `__DEV__ || DEMO_SIMULATOR_ENABLED` and isolated from production scoring).
+
+### 7.4 PostGIS Tier 2 Schema & GDPR RLS (`supabase/migrations/202612122*.sql`)
+1. `venue_zones` (`id`, `slug`, `name`, `zone_type`, `polygon_geojson`, `center_lat`, `center_lng`)
+2. `venue_pois` (`id`, `zone_id`, `slug`, `name`, `category` CHECK `('stage','food','safety','utility','partner','entrance')`, `is_safety_pin BOOLEAN NOT NULL DEFAULT false`, `lat`, `lng`, `walk_node_id`)
+3. `venue_walk_edges` (`id`, `from_node_id`, `to_node_id`, `distance_m`, `is_accessible BOOLEAN NOT NULL DEFAULT true`)
+4. `friendships` (`id`, `requester_id`, `addressee_id`, `status TEXT NOT NULL CHECK (status IN ('pending','accepted','blocked'))`, `created_at`, `updated_at`, `UNIQUE (requester_id, addressee_id)`, `CHECK (requester_id <> addressee_id)`)
+5. `user_live_locations` (`user_id PRIMARY KEY`, `lat`, `lng`, `accuracy_m`, `heading_deg`, `speed_mps`, `updated_at`)
+   - **Strict GDPR RLS:** `SELECT` allowed ONLY if `auth.uid() = user_id` OR (`EXISTS` accepted friendship in `friendships` between `auth.uid()` and `user_live_locations.user_id` AND target's `user_settings.share_location_on_map = true` AND `user_live_locations.updated_at >= now() - interval '10 minutes'`).
+6. `user_fog_cells` (`user_id`, `cell_x`, `cell_y`, `unlocked_at`, `PRIMARY KEY (user_id, cell_x, cell_y)`)
+7. `map_first_100_finishers` (`user_id PRIMARY KEY`, `rank INTEGER UNIQUE NOT NULL CHECK (rank BETWEEN 1 AND 100)`, `explored_pct NUMERIC(5,2) NOT NULL`, `claimed_at`) + **ACID `claim_map_finisher(p_user_id UUID)`** Postgres function (`SERIALIZABLE`/row-locked counter guaranteeing atomic unique ranks `1..100`).
+
+### 7.5 Tier 2 Supabase Edge Functions (`S15` — depends on `S3` + `S12`)
+1. `GET /functions/v1/venue-bundle` -> `{ venue_center, zones, pois, walk_edges }` (seeded Costinești offline bundle)
+2. `GET / POST / PATCH /functions/v1/friends` -> friend list (`pending|accepted|blocked`), invite/accept/block transitions, initials badge computation (`AM`/`IO`)
+3. `POST /functions/v1/location-heartbeat` -> Request `{ lat, lng, accuracy_m, timestamp_ms?, speed_mps? }`; enforces `share_location_on_map === true` (`403 LOCATION_SHARING_DISABLED` or no-op pin hide), validates speed `<= 12 m/s` & `accuracy_m <= 35`, unlocks `15m` cells, computes explored `%` (`>= 95% -> 100%`), invokes ACID `claim_map_finisher`, and returns `{ accepted, unlocked_cells_added, explored_pct, finisher_rank, friend_pins }` (strictly filtering `updated_at < 10 min`).
